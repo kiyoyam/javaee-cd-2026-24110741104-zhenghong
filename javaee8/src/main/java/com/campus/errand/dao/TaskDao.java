@@ -154,6 +154,11 @@ public class TaskDao {
                         + "AND status IN ('PENDING','ACCEPTED','IN_PROGRESS')", reason, taskId);
     }
 
+    public List<Task> listByStatus(Connection conn, String status, int limit) throws SQLException {
+        return Jdbc.query(conn, SELECT + "WHERE t.status = ? ORDER BY t.id DESC LIMIT ?",
+                this::map, status, limit);
+    }
+
     public long countAll(Connection conn) throws SQLException {
         return Jdbc.count(conn, "SELECT COUNT(*) FROM task");
     }

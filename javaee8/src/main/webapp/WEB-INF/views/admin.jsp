@@ -23,6 +23,13 @@
     </table>
 
     <h3>任务（${fn:length(tasks)}）</h3>
+    <p class="filters">
+        <a class="btn ${empty taskStatus ? 'primary' : ''}" href="${pageContext.request.contextPath}/admin">全部</a>
+        <a class="btn ${taskStatus == 'PENDING' ? 'primary' : ''}" href="${pageContext.request.contextPath}/admin?taskStatus=PENDING">待接单</a>
+        <a class="btn ${taskStatus == 'IN_PROGRESS' ? 'primary' : ''}" href="${pageContext.request.contextPath}/admin?taskStatus=IN_PROGRESS">配送中</a>
+        <a class="btn ${taskStatus == 'COMPLETED' ? 'primary' : ''}" href="${pageContext.request.contextPath}/admin?taskStatus=COMPLETED">已完成</a>
+        <a class="btn ${taskStatus == 'CANCELLED' ? 'primary' : ''}" href="${pageContext.request.contextPath}/admin?taskStatus=CANCELLED">已取消</a>
+    </p>
     <table class="list">
         <tr><th>ID</th><th>标题</th><th>发布者</th><th>跑腿员</th><th>报酬</th><th>状态</th></tr>
         <c:forEach var="t" items="${tasks}">

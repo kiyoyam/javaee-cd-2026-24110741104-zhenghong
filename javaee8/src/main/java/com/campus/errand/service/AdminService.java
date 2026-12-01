@@ -33,6 +33,14 @@ public class AdminService {
         }
     }
 
+    public List<Task> tasks(String status) throws SQLException {
+        try (Connection conn = DBUtil.getConnection()) {
+            return status == null || status.isEmpty()
+                    ? taskDao.listAll(conn, 100)
+                    : taskDao.listByStatus(conn, status, 100);
+        }
+    }
+
     public List<Settlement> settlements() throws SQLException {
         try (Connection conn = DBUtil.getConnection()) {
             return settlementDao.listAll(conn, 100);

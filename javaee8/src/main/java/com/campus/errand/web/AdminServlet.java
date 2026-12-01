@@ -33,7 +33,9 @@ public class AdminServlet extends HttpServlet {
         }
         try {
             req.setAttribute("users", adminService.users());
-            req.setAttribute("tasks", adminService.tasks());
+            String taskStatus = WebUtil.str(req, "taskStatus");
+            req.setAttribute("taskStatus", taskStatus);
+            req.setAttribute("tasks", adminService.tasks(taskStatus));
             req.setAttribute("settlements", adminService.settlements());
             req.setAttribute("withdrawals", adminService.withdrawals());
             req.getRequestDispatcher("/WEB-INF/views/admin.jsp").forward(req, resp);
