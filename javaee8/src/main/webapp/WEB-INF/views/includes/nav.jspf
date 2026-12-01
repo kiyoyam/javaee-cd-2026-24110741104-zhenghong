@@ -1,0 +1,23 @@
+<div class="nav">
+    <a class="brand" href="${pageContext.request.contextPath}/task/list">校园跑腿</a>
+    <a class="item" href="${pageContext.request.contextPath}/my/workbench">工作台</a>
+    <a class="item" href="${pageContext.request.contextPath}/task/list">任务广场</a>
+    <a class="item" href="${pageContext.request.contextPath}/task/publish">发布任务</a>
+    <a class="item" href="${pageContext.request.contextPath}/my/published">我的发布</a>
+    <a class="item" href="${pageContext.request.contextPath}/my/accepted">我的接单</a>
+    <a class="item" href="${pageContext.request.contextPath}/wallet">钱包结算</a>
+    <a class="item" href="${pageContext.request.contextPath}/eval/center">评价中心</a>
+    <c:if test="${sessionScope.loginUser.admin}">
+        <a class="item" href="${pageContext.request.contextPath}/admin">管理后台</a>
+    </c:if>
+    <span class="spacer"></span>
+    <span class="user">${sessionScope.loginUser.displayName}
+        <span class="badge">${sessionScope.loginUser.role}</span></span>
+    <a class="item" href="${pageContext.request.contextPath}/auth/logout">退出</a>
+</div>
+<c:if test="${not empty param.msg}">
+    <div class="toast ok">${param.msg}</div>
+</c:if>
+<c:if test="${not empty param.error}">
+    <div class="toast err">${param.error}</div>
+</c:if>
