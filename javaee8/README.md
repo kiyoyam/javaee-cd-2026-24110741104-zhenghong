@@ -49,7 +49,7 @@ src/main/webapp
 mysql --default-character-set=utf8mb4 -uroot -p < sql/init.sql
 mvn clean package -DskipTests
 cp target/campus-errand.war $CATALINA_HOME/webapps/ROOT.war
-export DB_PASSWORD=你的口令
+export DB_PASSWORD=你的口令        # 必填，代码与仓库中不保存口令
 $CATALINA_HOME/bin/startup.sh
 ```
 

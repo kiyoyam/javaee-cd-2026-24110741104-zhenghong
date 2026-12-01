@@ -36,12 +36,17 @@ public final class DBUtil {
         return env("DB_USER", "root");
     }
 
+    /** 口令不提供缺省值，必须由环境变量注入，避免凭据进入仓库。 */
     public static String password() {
-        return env("DB_PASSWORD", "root");
+        return env("DB_PASSWORD", "");
     }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url(), user(), password());
+        String password = password();
+        if (password.isEmpty()) {
+            throw new SQLException("数据库密码未配置：请设置环境变量 DB_PASSWORD（参考 DEPLOY.md 第 4 节）");
+        }
+        return DriverManager.getConnection(url(), user(), password);
     }
 
     private static String env(String key, String def) {

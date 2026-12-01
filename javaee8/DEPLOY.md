@@ -26,13 +26,13 @@ mvn clean package -DskipTests
 
 ## 4. 数据库连接
 
-应用从环境变量读取连接信息，缺省值是本地开发用的 `root/root`：
+应用从环境变量读取连接信息，**口令没有缺省值**，未设置时启动后访问会明确提示“数据库密码未配置”：
 
 | 变量 | 说明 | 示例 |
 | --- | --- | --- |
 | `DB_URL` | JDBC 地址（不带参数也可以，程序会补） | `jdbc:mysql://127.0.0.1:3306/campus_errand` |
 | `DB_USER` | 账号 | `root` |
-| `DB_PASSWORD` | 口令 | `********` |
+| `DB_PASSWORD` | 口令（必填，无默认值） | `********` |
 
 ## 5. 启动
 
@@ -70,3 +70,4 @@ docker compose ps      # 等待 errand-mysql 变为 healthy
 | 404 找不到 /task/list | war 名与上下文不一致 | war 复制为 ROOT.war |
 | 页面中文乱码 | 字符集配置 | 检查 utf8mb4 与 TZ |
 | 登录提示用户名或密码错误 | 首次启动未写入账号 | 确认数据库可连后重启应用 |
+| 提示“数据库密码未配置” | 未设置 DB_PASSWORD | `export DB_PASSWORD=你的口令` 后重启 |

@@ -77,6 +77,11 @@ public class AuthServlet extends HttpServlet {
             String view = "/login".equals(path) ? "/WEB-INF/views/login.jsp"
                     : "/WEB-INF/views/register.jsp";
             req.getRequestDispatcher(view).forward(req, resp);
+        } catch (java.sql.SQLException e) {
+            req.setAttribute("error", e.getMessage());
+            String view = "/login".equals(path) ? "/WEB-INF/views/login.jsp"
+                    : "/WEB-INF/views/register.jsp";
+            req.getRequestDispatcher(view).forward(req, resp);
         } catch (Exception e) {
             throw new ServletException(e);
         }

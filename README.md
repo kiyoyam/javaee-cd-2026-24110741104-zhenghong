@@ -142,13 +142,12 @@ PENDING(待接单) ─接单→ ACCEPTED(已接单) ─开始配送→ IN_PROGRE
 
 ```sql
 -- 已内置脚本，或手动执行：
-mysql -uroot -p715620504 < E:\IdeaProjects\campus-errand\backend\sql\campus_errand.sql
+mysql -uroot -p < backend/sql/campus_errand.sql
 -- 已有的旧库升级（补充评价字段）：
-mysql -uroot -p715620504 campus_errand < E:\IdeaProjects\campus-errand\backend\sql\upgrade_v2_evaluation.sql
+mysql -uroot -p campus_errand < backend/sql/upgrade_v2_evaluation.sql
 ```
 
-数据库连接配置在 `backend/src/main/resources/application.yml`（用户名 root，密码默认 `715620504`，
-可通过环境变量 `MYSQL_PASSWORD` 覆盖）。
+数据库连接配置在 `backend/src/main/resources/application.yml`，口令必须通过环境变量 `MYSQL_PASSWORD` 注入（仓库中不保存任何口令）。
 
 ### 2. 后端（IDEA）
 
