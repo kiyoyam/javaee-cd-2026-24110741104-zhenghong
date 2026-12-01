@@ -159,6 +159,12 @@ public class TaskDao {
                 this::map, status, limit);
     }
 
+    public long countTodayAccepted(Connection conn, long runnerId) throws SQLException {
+        return Jdbc.count(conn,
+                "SELECT COUNT(*) FROM errand_order WHERE runner_id = ? AND DATE(create_time) = CURDATE()",
+                runnerId);
+    }
+
     public long countAll(Connection conn) throws SQLException {
         return Jdbc.count(conn, "SELECT COUNT(*) FROM task");
     }

@@ -13,6 +13,7 @@
     </div>
     <div class="stats">
         <div class="stat"><span>进行中的接单</span><strong>${fn:length(activeTasks)}</strong></div>
+        <div class="stat"><span>今日接单</span><strong>${todayCount}</strong></div>
         <div class="stat"><span>已完成</span><strong>${doneCount}</strong></div>
         <div class="stat"><span>累计收入</span><strong>￥<fmt:formatNumber value="${income}" pattern="0.00"/></strong></div>
         <div class="stat"><span>待评价</span><strong>${fn:length(pendingEvaluations)}</strong></div>

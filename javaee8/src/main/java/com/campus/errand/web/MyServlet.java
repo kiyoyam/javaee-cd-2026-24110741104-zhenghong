@@ -50,6 +50,10 @@ public class MyServlet extends HttpServlet {
             List<Evaluation> pending = evaluationService.pending(user.getId());
             req.setAttribute("activeTasks", accepted);
             req.setAttribute("doneCount", done.size());
+            try (java.sql.Connection conn = com.campus.errand.util.DBUtil.getConnection()) {
+                req.setAttribute("todayCount",
+                        new com.campus.errand.dao.TaskDao().countTodayAccepted(conn, user.getId()));
+            }
             req.setAttribute("income", income);
             req.setAttribute("pendingEvaluations", pending);
             req.getRequestDispatcher("/WEB-INF/views/workbench.jsp").forward(req, resp);
