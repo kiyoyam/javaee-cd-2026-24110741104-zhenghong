@@ -70,3 +70,6 @@ table.list th, table.detail th { background: #f9fafb; color: #4b5563; font-weigh
 form.inline { display: inline; }
 
 .badge.urgent { background: #fee2e2; color: #b91c1c; margin-left: 6px; }
+
+.tag { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 12px;
+       padding: 3px 10px; margin: 0 6px 6px 0; font-size: 13px; }

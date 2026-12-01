@@ -13,6 +13,14 @@
         <div class="stat"><span>待评价</span><strong>${fn:length(pending)}</strong></div>
         <div class="stat"><span>我发出的</span><strong>${fn:length(sent)}</strong></div>
     </div>
+    <c:if test="${not empty tagStats}">
+        <h3>标签云</h3>
+        <p class="tags">
+            <c:forEach var="tag" items="${tagStats}">
+                <span class="tag">${tag.key} <b>${tag.value}</b></span>
+            </c:forEach>
+        </p>
+    </c:if>
     <h3>待评价</h3>
     <table class="list">
         <tr><th>任务</th><th>操作</th></tr>

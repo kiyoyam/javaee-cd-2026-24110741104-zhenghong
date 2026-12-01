@@ -41,6 +41,7 @@ public class EvalServlet extends HttpServlet {
             req.setAttribute("received", received);
             req.setAttribute("sent", evaluationService.sent(user.getId()));
             req.setAttribute("average", evaluationService.average(received));
+            req.setAttribute("tagStats", evaluationService.tagStats(received));
             req.getRequestDispatcher("/WEB-INF/views/eval-center.jsp").forward(req, resp);
         } catch (Exception e) {
             throw new ServletException(e);

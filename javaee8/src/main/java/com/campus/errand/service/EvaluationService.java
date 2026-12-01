@@ -89,6 +89,24 @@ public class EvaluationService {
         }
     }
 
+    /** 统计收到的评价标签出现次数，用于标签云。 */
+    public java.util.Map<String, Integer> tagStats(List<Evaluation> received) {
+        java.util.Map<String, Integer> stats = new java.util.LinkedHashMap<>();
+        for (Evaluation e : received) {
+            String tags = e.getTags();
+            if (tags == null || tags.trim().isEmpty()) {
+                continue;
+            }
+            for (String tag : tags.split("[,，]")) {
+                String key = tag.trim();
+                if (!key.isEmpty()) {
+                    stats.merge(key, 1, Integer::sum);
+                }
+            }
+        }
+        return stats;
+    }
+
     public BigDecimal average(List<Evaluation> list) {
         if (list == null || list.isEmpty()) {
             return BigDecimal.ZERO;
