@@ -68,3 +68,5 @@ table.list th, table.detail th { background: #f9fafb; color: #4b5563; font-weigh
                     font-size: 14px; color: #4b5563; }
 .pager { margin: 18px 0; display: flex; gap: 8px; flex-wrap: wrap; }
 form.inline { display: inline; }
+
+.badge.urgent { background: #fee2e2; color: #b91c1c; margin-left: 6px; }

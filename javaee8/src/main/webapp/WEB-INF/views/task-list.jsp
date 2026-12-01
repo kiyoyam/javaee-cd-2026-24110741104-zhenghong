@@ -37,11 +37,12 @@
             <div class="card">
                 <div class="card-head">
                     <span class="status ${t.status}">${t.statusText}</span>
+                    <c:if test="${t.urgent}"><span class="badge urgent">加急</span></c:if>
                     <span class="reward">￥<fmt:formatNumber value="${t.reward}" pattern="0.00"/></span>
                 </div>
                 <h3><a href="${pageContext.request.contextPath}/task/detail?id=${t.id}">${t.title}</a></h3>
                 <p class="muted">取：${t.pickupAddress}　送：${t.deliveryAddress}</p>
-                <p class="muted">发布者：${t.publisherName}</p>
+                <p class="muted">发布者：${t.publisherName}　${t.deadlineHint}</p>
             </div>
         </c:forEach>
         <c:if test="${empty tasks}"><p class="muted">暂无任务</p></c:if>

@@ -69,6 +69,31 @@ public class Task {
     public String getCreateTimeText() { return text(createTime); }
     public String getCompleteTimeText() { return text(completeTime); }
 
+    public boolean isUrgent() {
+        if (deadline == null || !"PENDING".equals(status)) {
+            return false;
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        return deadline.isAfter(now) && deadline.isBefore(now.plusHours(24));
+    }
+
+    public String getDeadlineHint() {
+        if (deadline == null) {
+            return "无截止时间";
+        }
+        long minutes = java.time.Duration.between(java.time.LocalDateTime.now(), deadline).toMinutes();
+        if (minutes <= 0) {
+            return "已截止";
+        }
+        if (minutes < 60) {
+            return "剩 " + minutes + " 分钟";
+        }
+        if (minutes < 1440) {
+            return "剩 " + (minutes / 60) + " 小时";
+        }
+        return "剩 " + (minutes / 1440) + " 天";
+    }
+
     public String getStatusText() {
         switch (status == null ? "" : status) {
             case "PENDING": return "待接单";
