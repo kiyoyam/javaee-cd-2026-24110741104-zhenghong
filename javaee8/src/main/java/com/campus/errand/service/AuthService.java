@@ -12,12 +12,43 @@ public class AuthService {
 
     private final UserDao userDao = new UserDao();
 
+    /** 同一账号 10 分钟内连续失败 5 次即暂时锁定。 */
+    private static final java.util.Map<String, java.util.List<Long>> FAILS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_FAILS = 5;
+    private static final long WINDOW_MS = 10 * 60 * 1000L;
+
+    private void checkThrottle(String username) {
+        java.util.List<Long> times = FAILS.get(username);
+        if (times == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        synchronized (times) {
+            times.removeIf(t -> now - t > WINDOW_MS);
+            if (times.size() >= MAX_FAILS) {
+                throw new BusinessException("登录尝试过于频繁，请 10 分钟后再试");
+            }
+        }
+    }
+
+    private void recordFailure(String username) {
+        java.util.List<Long> times = FAILS.computeIfAbsent(username,
+                k -> java.util.Collections.synchronizedList(new java.util.ArrayList<>()));
+        synchronized (times) {
+            times.add(System.currentTimeMillis());
+        }
+    }
+
     public User login(String username, String password) throws SQLException {
+        checkThrottle(username);
         try (Connection conn = DBUtil.getConnection()) {
             User user = userDao.findByUsername(conn, username);
             if (user == null || !BCrypt.checkpw(password, user.getPasswordHash())) {
+                recordFailure(username);
                 throw new BusinessException("用户名或密码错误");
             }
+            FAILS.remove(username);
             if (user.getStatus() != 1) {
                 throw new BusinessException("账号已被禁用");
             }
