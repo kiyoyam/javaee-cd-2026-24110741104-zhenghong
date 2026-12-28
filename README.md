@@ -1,182 +1,172 @@
 # 校园跑腿任务发布与接单系统
 
-一个完整的校园跑腿任务平台，覆盖 **任务发布 → 接单 → 配送 → 结算 → 评价** 全流程。
-学生发布跑腿任务并支付报酬，跑腿员接单完成配送，任务完成后自动结算，双方可互相评价。
+> **Java EE 及高级开发课程设计**  
+> 学生：郑红（学号 24110741104，24 软工 2 班）  
+> 仓库：`javaee-cd-2026-24110741104-zhenghong`  
+> 指导教师：骆霄
 
-## 一、技术栈
+一个完整的校园跑腿任务平台，覆盖 **任务发布 → 接单 → 配送 → 送达 → 确认结算 → 双方评价** 全流程。学生发布跑腿任务并冻结报酬，跑腿员接单完成配送，发布者确认完成后自动结算，双方可进行多维评价并累积信用分。
+
+---
+
+## 一、功能概览
+
+- **账号与权限**：注册/登录（JWT + BCrypt）、当前用户、模拟充值、管理员拦截；`javaee8` 版本含登录失败限流（10 分钟 5 次锁定）。
+- **任务闭环**：发布任务冻结报酬、任务广场筛选/排序/分页、接单（并发安全条件更新）、开始配送、标记送达、发布者确认结算、取消退款。
+- **接单后直达**：工作台首页（今日接单、进行中、已完成、收入、信用评分、推荐任务）、我的接单状态分组/进度条/倒计时、菜单角标、接单成功提示查看我的接单。
+- **钱包与提现**：可用余额/冻结余额/收支统计、结算流水、模拟充值、提现申请、管理员审批通过/驳回（驳回退回）。
+- **评价中心（评分模板）**：订单完成后双方互评；总评分 1-5 + 配送速度/服务态度/完成质量 + 快捷标签（最多 6 个）+ 文字（≤500 字）+ 匿名；待评价/我收到的/我发出的；平均分、好评率、维度均分、标签云。
+- **任务广场**：关键词/分类/状态、最新/报酬最高/即将截止排序、24 小时内截止加急标记与倒计时。
+- **管理后台**：用户检索、任务列表与状态筛选、结算记录、提现审批。
+- **JavaEE8 实验模块**：`javaee8/` 使用 JavaEE 8（`javax.servlet.*`）+ JSP/JSTL + JDBC + Tomcat 9 实现同一业务，附 Dockerfile/docker-compose、健康检查、CSV 导出与 `scripts/verify.sh`。
+
+---
+
+## 二、技术栈
 
 | 端 | 技术 |
 | --- | --- |
-| 后端 | Java 8 · Spring Boot 2.7.18 · MyBatis-Plus 3.5.7 · MySQL 8.0 · JWT · BCrypt · springdoc 接口文档 |
-| 前端 | Vue 3 · Vite 5 · Element Plus · Pinia · Vue Router · Axios |
-| 工具 | Maven 3.9 · IntelliJ IDEA 2026.1.3 |
+| 主后端 | Java 8 目标（JDK 17 实测运行）· Spring Boot 2.7.18 · MyBatis-Plus 3.5.7 · MySQL 8.0 · JWT (jjwt 0.9.1) · BCrypt · springdoc-openapi 1.7.0 |
+| 前端 | Vue 3.4 · Vite 5 · Element Plus · Pinia · Vue Router · Axios |
+| JavaEE8 实验模块 | JavaEE 8 / `javax.servlet.*` · JSP/JSTL · JDBC · Tomcat 9.0.x（不使用 Tomcat 10+ / Jakarta） |
+| 工具 | Maven 3.9 · IntelliJ IDEA 2026.1.3 · Node.js / npm |
 
-## 二、目录结构
+---
 
-```
-E:\IdeaProjects\campus-errand\
-├── backend\                      # 后端工程（IDEA 打开此目录）
+## 三、仓库目录结构
+
+```text
+campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-cd-2026-24110741104-zhenghong）
+├── README.md                        # 项目总览、启动说明、AI 使用声明
+├── AI_LOG.md                        # AI 协作日志（提示要点、产出、采纳/修改、未采纳建议）
+├── 需求文档.md                       # 需求文档索引与摘要
+├── 架构与数据库文档.md                # 架构/数据库文档索引与摘要
+├── .gitignore                       # 排除 node_modules、target、dist、IDE 等
+├── db/                              # 数据库脚本副本（课程检查用）
+│   ├── campus_errand.sql            # 主系统全量建库建表（含评价新字段）
+│   ├── upgrade_v2_evaluation.sql    # 旧库升级评价字段
+│   └── javaee8_init.sql             # JavaEE8 模块建表
+├── docs/
+│   ├── 需求/需求规格说明书.md
+│   ├── 设计/架构设计说明书.md
+│   ├── 设计/数据库设计说明书.md
+│   ├── 设计/接口清单.md
+│   ├── 测试/测试用例与测试报告.md
+│   ├── 部署说明.md
+│   ├── 项目总结报告.md
+│   └── 评审与迭代记录.md
+├── backend/                         # Spring Boot 主后端
 │   ├── pom.xml
-│   ├── sql\campus_errand.sql     # 建库建表脚本
-│   └── src\main\
-│       ├── java\com\campus\errand\
-│       │   ├── common\           # 统一返回、分页、全局异常
-│       │   ├── config\           # MyBatis-Plus、CORS、Jackson、接口文档、数据初始化
-│       │   ├── controller\       # auth/task/order/settlement/evaluation/admin 接口
-│       │   ├── dto\              # 入参对象
-│       │   ├── entity\           # 实体（user/task/errand_order/settlement/withdrawal/evaluation）
-│       │   ├── mapper\           # MyBatis-Plus Mapper
-│       │   ├── security\         # JWT 工具、登录/管理员拦截器
-│       │   ├── service\          # 业务接口 + 实现
-│       │   └── vo\               # 出参对象
-│       └── resources\application.yml
-└── frontend\                     # 前端工程（Vue3 + Vite）
-    ├── package.json
-    ├── vite.config.js            # 开发代理 /api → localhost:8080
-    └── src\
-        ├── api\                  # 接口封装
-        ├── components\           # 公共组件（RateDialog 评分模板弹窗）
-        ├── router\               # 路由与登录守卫
-        ├── store\                # Pinia 用户状态
-        ├── utils\status.js       # 状态/分类字典、进度节点、倒计时与加急判断
-        └── views\                # 页面（登录/工作台/任务广场/发布/详情/我的发布/我的接单/评价中心/钱包/管理后台）
+│   ├── sql/campus_errand.sql · upgrade_v2_evaluation.sql
+│   └── src/main/java/com/campus/errand/
+│       ├── common/                  # Result、PageResult、异常、常量
+│       ├── config/                  # WebConfig、MyBatis-Plus、Jackson、OpenAPI、DataInitializer
+│       ├── controller/              # Auth/Task/Order/Settlement/Evaluation/Admin
+│       ├── dto/ · entity/ · mapper/ · service/ · security/ · vo/
+│       └── resources/application.yml
+├── frontend/                        # Vue3 + Vite 前端
+│   ├── package.json · vite.config.js
+│   └── src/{api,components,router,store,utils,views}
+├── javaee8/                         # JavaEE8（Servlet+JSP+JDBC+Tomcat9）实验模块
+│   ├── src/main/java/com/campus/errand/{dao,entity,filter,listener,service,util,web}
+│   ├── src/main/webapp/{WEB-INF/views,static}
+│   ├── sql/init.sql · DEPLOY.md · Dockerfile · docker-compose.yml · scripts/verify.sh
+└── 实验报告/                         # 8 份实验报告 docx 与压缩包
 ```
 
-## 二·一、跑腿员工作台（本次新增）
+---
 
-接单之后「活在哪、到哪一步了」是这个平台最关键的信息，因此新增了以跑腿员视角组织的一整套界面：
+## 四、快速启动
 
-- **工作台首页**（`/workbench`）：登录后的默认落地页，一屏给出今日接单数、手上待处理单量、累计收入、信用评分，以及「我进行中的接单」进度列表和广场推荐任务；
-- **接单后直达**：任务广场/任务详情接单成功后，会直接提示「查看我的接单」，一键跳到手上的单，不用再自己找入口；
-- **菜单角标**：顶部「我的接单」实时显示进行中数量，每次切换页面自动刷新；
-- **我的接单页**（`/my/accepted`）：按 进行中 / 已完成 / 已取消 / 全部 分组，每单带状态标签、进度条、截止倒计时、发布者与接单时间，可直接开始配送、标记送达、取消接单；
-- **任务广场**（`/tasks`）：支持按最新发布 / 报酬最高 / 即将截止排序，24 小时内截止的任务打「加急」标，分类带图标，并提供「只看待接单」等快捷筛选；
-- **任务详情**（`/task/{id}`）：顶部五段式状态时间线（发布→接单→配送→送达→完成），展示接单时间与双方评分。
-
-## 二·二、评价模块（评分模板）
-
-订单完成后双方互评，评价由「总评分 + 分项评分 + 快捷标签 + 文字 + 匿名」组成：
-
-| 项目 | 说明 |
-| --- | --- |
-| 总评分 | 1-5 星，参与用户信用分计算（`user.rating` / `rating_count`） |
-| 分项评分 | 配送速度 / 服务态度 / 完成质量，各 1-5 星，可不填 |
-| 快捷标签 | 最多 6 个，如「准时送达」「态度好」「沟通顺畅」，用于标签云统计 |
-| 文字评价 | 选填，最多 500 字 |
-| 匿名评价 | 开启后他人只看到「匿名用户」，本人仍可见 |
-
-入口设计（完成后随手就能评，不用找）：
-
-- **评价中心**（`/evaluations`）：顶部是个人评价汇总（平均分、好评率、三维度均分、标签云），下方分「待评价 / 我收到的 / 我发出的」三个标签页；
-- **顶部菜单**：「评价中心」带待评价数量角标，切页自动刷新；
-- **我的接单 / 我的发布**：已完成的订单直接出现「去评价」按钮，评过显示「已评价」；
-- **工作台**：有未评价订单时顶部弹提示条，一键跳转；
-- **任务详情**：评论区展示标签与匿名状态，完成后出现「我要评价」。
-
-> 已有数据库需要执行一次 `backend/sql/upgrade_v2_evaluation.sql`（新增 `speed_rating`、`service_rating`、`quality_rating`、`tags`、`anonymous` 五个字段）；新建库直接用 `campus_errand.sql` 即可。
-
-
-
-## 三、数据库设计
-
-6 张表：`user`（用户/钱包）、`task`（任务）、`errand_order`（接单记录）、`settlement`（结算记录）、`withdrawal`（提现申请）、`evaluation`（评价）。
-
-### 任务状态机
-
-```
-PENDING(待接单) ─接单→ ACCEPTED(已接单) ─开始配送→ IN_PROGRESS(配送中)
-    │                                    ─标记送达→ FINISHED(待确认) ─发布者确认→ COMPLETED(已完成)
-    └─────────── 取消 ────────────────→ CANCELLED(已取消)
-```
-
-- 可取消方：发布者（PENDING/ACCEPTED/IN_PROGRESS）、跑腿员（ACCEPTED/IN_PROGRESS）；
-- 取消即触发退款：发布时冻结的报酬金额原路退回发布者余额；
-- 发布者确认完成：冻结金额转入跑腿员余额，生成结算记录，双方进入互评阶段。
-
-### 资金规则（结算模块）
-
-| 环节 | 资金操作 |
-| --- | --- |
-| 发布任务 | 余额扣减 `reward`，转入冻结余额 |
-| 任务取消 | 冻结余额退回余额 |
-| 确认完成 | 冻结余额清零，跑腿员余额增加 `reward`，生成 `settlement`(TASK) |
-| 提现申请 | 扣减余额，生成 `withdrawal`(PENDING)，管理员审批通过或驳回（驳回退回） |
-
-## 四、接口清单（统一前缀 /api，除登录注册外均需 Token）
-
-| 模块 | 方法 | 路径 | 说明 |
-| --- | --- | --- | --- |
-| 认证 | POST | /auth/register | 注册（STUDENT/RUNNER） |
-| | POST | /auth/login | 登录，返回 JWT |
-| | GET | /auth/info | 当前用户 |
-| | POST | /auth/recharge | 模拟充值 |
-| 任务 | POST | /tasks | 发布任务 |
-| | GET | /tasks | 任务广场分页（keyword/category/status/sort，sort 支持 latest·reward·deadline） |
-| | GET | /tasks/overview | 工作台统计（进行中/已完成/收入/评分/广场概览） |
-| | GET | /tasks/{id} | 任务详情（含接单时间、双方评分） |
-| | POST | /tasks/{id}/accept | 接单 |
-| | POST | /tasks/{id}/start | 开始配送 |
-| | POST | /tasks/{id}/finish | 标记送达 |
-| | POST | /tasks/{id}/confirm | 发布者确认完成（结算） |
-| | POST | /tasks/{id}/cancel | 取消任务 |
-| | GET | /tasks/mine/published | 我发布的 |
-| | GET | /tasks/mine/accepted | 我接的（支持 status=ACTIVE/COMPLETED/CANCELLED） |
-| 接单 | GET | /orders | 我的接单记录（同样支持 status 筛选） |
-| 结算 | GET | /settlements | 我的结算记录 |
-| | GET | /settlements/wallet | 钱包信息（余额/收支统计） |
-| | POST | /settlements/withdrawals | 申请提现 |
-| | GET | /settlements/withdrawals | 我的提现记录 |
-| 评价 | POST | /evaluations | 提交评价（总分+三维度+标签+匿名，每人每任务一次） |
-| | GET | /evaluations/task/{taskId} | 任务评价列表 |
-| | GET | /evaluations/pending | 待评价订单 |
-| | GET | /evaluations/received · /sent | 我收到的 / 我发出的评价 |
-| | GET | /evaluations/summary/me · /summary/{userId} | 评价汇总（均分/好评率/标签统计） |
-| 管理 | GET | /admin/users · /admin/tasks · /admin/settlements · /admin/withdrawals | 后台列表 |
-| | POST | /admin/withdrawals/{id}/approve · /reject | 提现审批 |
-
-接口文档（Swagger）：启动后端后访问 `http://localhost:8080/api/swagger-ui.html`
-
-## 五、快速启动
-
-### 1. 数据库
-
-```sql
--- 已内置脚本，或手动执行：
-mysql -uroot -p < backend/sql/campus_errand.sql
--- 已有的旧库升级（补充评价字段）：
-mysql -uroot -p campus_errand < backend/sql/upgrade_v2_evaluation.sql
-```
-
-数据库连接配置在 `backend/src/main/resources/application.yml`，口令必须通过环境变量 `MYSQL_PASSWORD` 注入（仓库中不保存任何口令）。
-
-### 2. 后端（IDEA）
-
-1. 用 IntelliJ IDEA 打开 `E:\IdeaProjects\campus-errand\backend`；
-2. 等待 Maven 依赖导入完成；
-3. 运行启动类 `com.campus.errand.ErrandApplication`，端口 8080。
-
-> 首次启动会自动写入测试账号与示例任务（见 DataInitializer）。
-
-### 3. 前端
+### 1. 数据库初始化
 
 ```bash
-cd E:\IdeaProjects\campus-errand\frontend
+# 新库：创建 campus_errand 与 6 张表（已含评价新字段），不写入任何口令
+mysql --default-character-set=utf8mb4 -u root -p < db/campus_errand.sql
+
+# 如果是 2026-11-17 前的旧库，再执行一次增量升级脚本
+mysql --default-character-set=utf8mb4 -u root -p campus_errand < db/upgrade_v2_evaluation.sql
+```
+
+首次启动后端且数据表为空时，`DataInitializer` 会自动写入演示账号与示例任务（见下节测试账号）。
+
+### 2. 后端（Spring Boot）
+
+```bash
+cd backend
+# 必须通过环境变量注入数据库口令，仓库中不保存任何口令
+export MYSQL_PASSWORD='你的数据库口令'      # Windows CMD: set MYSQL_PASSWORD=你的数据库口令
+mvn spring-boot:run
+```
+
+- 默认端口 `8080`，上下文路径 `/api`；数据库默认 `jdbc:mysql://localhost:3306/campus_errand`。
+- 也可在 IDEA 中打开 `backend`，配置 JDK 17（或项目可用的 JDK）与环境变量 `MYSQL_PASSWORD` 后运行 `com.campus.errand.ErrandApplication`。
+- 接口文档（Swagger）：启动后访问 `http://localhost:8080/api/swagger-ui.html`。
+
+### 3. 前端（Vue3 + Vite）
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-浏览器访问 `http://localhost:5173`，开发代理已配置 `/api → http://localhost:8080`。
+浏览器访问 `http://localhost:5173`，开发代理已配置 `/api → http://localhost:8080`。生产构建：`npm run build`。
 
-## 六、测试账号
+### 4. JavaEE8 实验模块（可选）
+
+```bash
+cd javaee8
+mvn clean package -DskipTests
+export DB_PASSWORD='你的数据库口令'      # 必填，无默认口令
+# 将 target/campus-errand.war 部署到 Tomcat 9（详见 javaee8/DEPLOY.md 或 docs/部署说明.md）
+```
+
+---
+
+## 五、测试账号（仅课程演示）
 
 | 账号 | 密码 | 角色 | 用途 |
 | --- | --- | --- | --- |
-| admin | 123456 | 管理员 | 管理后台、提现审批 |
-| stu001 | 123456 | 学生 | 发布任务 |
-| runner001 | 123456 | 跑腿员 | 接单赚钱 |
+| admin | 123456 | 管理员 ADMIN | 管理后台、提现审批 |
+| stu001 | 123456 | 学生 STUDENT | 发布任务、确认完成、评价 |
+| runner001 | 123456 | 跑腿员 RUNNER | 接单、配送、送达、评价 |
 
-演示链路：`runner001 登录 → 工作台看到手上的单 → 任务广场接单（角标 +1）→ 开始配送 → 标记送达 → stu001 确认完成（结算到账）→ 双方评价`。
+演示链路：`stu001 发布任务（先模拟充值） → runner001 登录工作台 → 任务广场接单（角标+1，可直达我的接单）→ 开始配送 → 标记送达 → stu001 确认完成（结算）→ 双方评价中心提交评价 → 查看汇总/标签云`。
 
-## 七、主要依赖版本
+> 演示口令仅用于课程环境，实际部署请更换；数据库口令通过环境变量注入，提交仓库时不得写入任何密钥/口令。
 
-Spring Boot 2.7.18 · MyBatis-Plus 3.5.7 · mysql-connector-java 8.0.33 · jjwt 0.9.1 · springdoc-openapi 1.7.0 · Vue 3.4 · Element Plus 2.7 · Vite 5.3
+---
+
+## 六、文档与课程材料索引
+
+| 课程要求/材料 | 文件 |
+| --- | --- |
+| README | `README.md`（本文件） |
+| 数据库脚本 | `db/campus_errand.sql`、`db/upgrade_v2_evaluation.sql`、`db/javaee8_init.sql`；源文件 `backend/sql/`、`javaee8/sql/` |
+| AI_LOG | [`AI_LOG.md`](AI_LOG.md) |
+| 需求文档 | [`docs/需求/需求规格说明书.md`](docs/需求/需求规格说明书.md) / 根目录索引 [`需求文档.md`](需求文档.md) |
+| 架构与数据库文档 | [`docs/设计/架构设计说明书.md`](docs/设计/架构设计说明书.md)、[`docs/设计/数据库设计说明书.md`](docs/设计/数据库设计说明书.md)、[`docs/设计/接口清单.md`](docs/设计/接口清单.md) / 根目录索引 [`架构与数据库文档.md`](架构与数据库文档.md) |
+| 测试 | [`docs/测试/测试用例与测试报告.md`](docs/测试/测试用例与测试报告.md) |
+| 部署说明 | [`docs/部署说明.md`](docs/部署说明.md)、[`javaee8/DEPLOY.md`](javaee8/DEPLOY.md) |
+| 工程总结 | [`docs/项目总结报告.md`](docs/项目总结报告.md) |
+| 评审与迭代记录 | [`docs/评审与迭代记录.md`](docs/评审与迭代记录.md) |
+| 实验报告 | `实验报告/`（8 份 docx 与压缩包） |
+
+---
+
+## 七、AI 工具使用声明
+
+本项目为课程 AI 友好型设计，**如实声明使用了 AI 编程助手**：
+
+- 2026-11-03 ～ 2026-11-17：使用 **DeepSeek Harness（deepseek-flash）** 协助 Git 推送排查、跑腿员工作台与评价模块开发、构建与接口/界面验证。
+- 课程实验阶段（2026-12-01 前）：实验一至三为手工完成、未使用 AI；实验四起使用 IDEA 内 AI 编程助手进行代码生成/解释/审查与部署排查，具体 prompt 摘要、AI 输出、人工修改与运行验证见 `实验报告/`，并保持 JavaEE 8 / javax / Tomcat 9 基线（未采纳升级 Boot 3/Jakarta/Tomcat 10 等越线建议）。
+- 2026-12-28：使用 DeepSeek Harness 按课程要求补齐需求/设计/测试/部署文档、AI_LOG 并执行构建与接口冒烟测试。
+
+所有 AI 协作的提示要点、产出、采纳与修改、未采纳建议见 [`AI_LOG.md`](AI_LOG.md)。AI 生成内容均已在本机编译/运行/接口验证；答辩前需由本人逐项理解核心调用链与设计取舍。
+
+---
+
+## 八、主要依赖版本
+
+Spring Boot 2.7.18 · MyBatis-Plus 3.5.7 · mysql-connector-java 8.0.33 · jjwt 0.9.1 · springdoc-openapi 1.7.0 · Vue 3.4 · Element Plus 2.7 · Vite 5.3；JavaEE8：Servlet 4.0 / JSTL / Tomcat 9 / JDK 8。
