@@ -16,7 +16,8 @@ public class SettlementDao {
         s.setId(rs.getLong("id"));
         s.setTaskId(rs.getLong("task_id"));
         s.setPublisherId(rs.getLong("publisher_id"));
-        s.setRunnerId(rs.getLong("runner_id"));
+        long runnerId = rs.getLong("runner_id");
+        s.setRunnerId(rs.wasNull() ? null : runnerId);
         s.setAmount(rs.getBigDecimal("amount"));
         s.setType(rs.getString("type"));
         s.setRemark(rs.getString("remark"));
@@ -28,7 +29,7 @@ public class SettlementDao {
         return s;
     }
 
-    public long insert(Connection conn, long taskId, long orderId, long publisherId, long runnerId,
+    public long insert(Connection conn, long taskId, long orderId, long publisherId, Long runnerId,
                        BigDecimal amount, String type, String remark) throws SQLException {
         return Jdbc.insert(conn,
                 "INSERT INTO settlement (task_id, order_id, publisher_id, runner_id, amount, type, remark) "

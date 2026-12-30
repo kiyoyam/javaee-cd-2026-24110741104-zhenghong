@@ -16,6 +16,7 @@ public class WithdrawalDao {
         w.setId(rs.getLong("id"));
         w.setUserId(rs.getLong("user_id"));
         w.setAmount(rs.getBigDecimal("amount"));
+        w.setFee(rs.getBigDecimal("fee"));
         w.setStatus(rs.getString("status"));
         w.setRemark(rs.getString("remark"));
         w.setCreateTime(rs.getTimestamp("create_time").toLocalDateTime());
@@ -29,10 +30,10 @@ public class WithdrawalDao {
         return w;
     }
 
-    public long insert(Connection conn, long userId, BigDecimal amount) throws SQLException {
+    public long insert(Connection conn, long userId, BigDecimal amount, BigDecimal fee) throws SQLException {
         return Jdbc.insert(conn,
-                "INSERT INTO withdrawal (user_id, amount, status) VALUES (?, ?, 'PENDING')",
-                userId, amount);
+                "INSERT INTO withdrawal (user_id, amount, fee, status) VALUES (?, ?, ?, 'PENDING')",
+                userId, amount, fee);
     }
 
     public List<Withdrawal> byUser(Connection conn, long userId) throws SQLException {

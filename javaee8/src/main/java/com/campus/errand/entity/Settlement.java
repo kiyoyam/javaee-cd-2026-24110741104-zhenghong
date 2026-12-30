@@ -7,7 +7,7 @@ public class Settlement {
     private long id;
     private long taskId;
     private long publisherId;
-    private long runnerId;
+    private Long runnerId;
     private BigDecimal amount;
     private String type;
     private String remark;
@@ -20,8 +20,8 @@ public class Settlement {
     public void setTaskId(long taskId) { this.taskId = taskId; }
     public long getPublisherId() { return publisherId; }
     public void setPublisherId(long publisherId) { this.publisherId = publisherId; }
-    public long getRunnerId() { return runnerId; }
-    public void setRunnerId(long runnerId) { this.runnerId = runnerId; }
+    public Long getRunnerId() { return runnerId; }
+    public void setRunnerId(Long runnerId) { this.runnerId = runnerId; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public String getType() { return type; }

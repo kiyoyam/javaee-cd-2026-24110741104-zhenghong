@@ -47,8 +47,14 @@
         </el-tab-pane>
         <el-tab-pane label="提现记录" name="withdraw">
           <el-table :data="withdrawList" stripe>
-            <el-table-column label="金额" width="120">
-              <template #default="{ row }"><b>¥{{ row.amount }}</b></template>
+            <el-table-column label="申请金额" width="120">
+              <template #default="{ row }"><b>¥{{ money(row.amount) }}</b></template>
+            </el-table-column>
+            <el-table-column label="手续费" width="100">
+              <template #default="{ row }">¥{{ money(row.fee) }}</template>
+            </el-table-column>
+            <el-table-column label="到账金额" width="110">
+              <template #default="{ row }"><b>¥{{ money(row.actualAmount ?? Number(row.amount) - Number(row.fee || 0)) }}</b></template>
             </el-table-column>
             <el-table-column label="状态" width="110">
               <template #default="{ row }">
@@ -83,10 +89,16 @@
     <el-dialog v-model="withdrawDialog" title="申请提现" width="400px">
       <el-form label-width="80px">
         <el-form-item label="提现金额">
-          <el-input-number v-model="withdrawAmount" :min="1" :max="Number(wallet.balance || 0)" :precision="2" :step="10" />
+          <el-input-number v-model="withdrawAmount" :min="1.01" :max="availableBalance" :precision="2" :step="10" />
+        </el-form-item>
+        <el-form-item label="手续费">
+          <span>¥{{ withdrawFee.toFixed(2) }}</span>
+        </el-form-item>
+        <el-form-item label="预计到账">
+          <b>¥{{ withdrawNet.toFixed(2) }}</b>
         </el-form-item>
         <el-form-item>
-          <span class="tip">可提现余额 ¥{{ wallet.balance ?? '--' }}，提现需管理员审核</span>
+          <span class="tip">可提现余额 ¥{{ money(availableBalance) }}；手续费按申请金额的 1% 计算、最低 1.00 元，从申请金额中内扣。提交申请即扣减可用余额；管理员通过后不退回，驳回则全额退回。</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -120,9 +132,15 @@ const rechargeAmount = ref(50)
 const withdrawAmount = ref(10)
 const rechargeLoading = ref(false)
 const withdrawLoading = ref(false)
+const availableBalance = computed(() => Number(wallet.value.availableBalance ?? wallet.value.balance ?? 0))
+const withdrawFee = computed(() => {
+  const cents = Math.round((Number(withdrawAmount.value) || 0) * 100)
+  return Math.max(100, Math.round(cents * 0.01)) / 100
+})
+const withdrawNet = computed(() => Math.max(0, Number(withdrawAmount.value || 0) - withdrawFee.value))
 
 const statCards = computed(() => [
-  { label: '可用余额', value: `¥${wallet.value.balance ?? '--'}`, color: '#67c23a' },
+  { label: '可用余额', value: `¥${money(availableBalance.value)}`, color: '#67c23a' },
   { label: '冻结中', value: `¥${wallet.value.frozenBalance ?? '--'}`, color: '#e6a23c' },
   { label: '累计收入', value: `¥${wallet.value.totalIncome ?? '--'}`, color: '#409eff' },
   { label: '累计支出', value: `¥${wallet.value.totalExpense ?? '--'}`, color: '#f56c6c' },
@@ -162,7 +180,9 @@ async function doRecharge() {
 }
 
 async function doWithdraw() {
-  if (!withdrawAmount.value || withdrawAmount.value <= 0) return ElMessage.warning('请输入正确的提现金额')
+  if (!withdrawAmount.value || withdrawAmount.value <= withdrawFee.value) {
+    return ElMessage.warning('提现金额必须大于手续费（最低1元）')
+  }
   withdrawLoading.value = true
   try {
     await withdraw({ amount: withdrawAmount.value })
@@ -172,6 +192,10 @@ async function doWithdraw() {
   } finally {
     withdrawLoading.value = false
   }
+}
+
+function money(value) {
+  return Number(value || 0).toFixed(2)
 }
 
 onMounted(loadAll)

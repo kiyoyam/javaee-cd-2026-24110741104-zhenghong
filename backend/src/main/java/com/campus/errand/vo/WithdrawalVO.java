@@ -16,6 +16,10 @@ public class WithdrawalVO {
     private String username;
     private String nickname;
     private BigDecimal amount;
+    /** 从申请金额中内扣的手续费（1%，最低 1 元） */
+    private BigDecimal fee;
+    /** 到账金额：PENDING 为预计到账 amount-fee；APPROVED 为实际到账 amount-fee；REJECTED 为 0（全额退回） */
+    private BigDecimal actualAmount;
     /** PENDING/APPROVED/REJECTED */
     private String status;
     private String remark;

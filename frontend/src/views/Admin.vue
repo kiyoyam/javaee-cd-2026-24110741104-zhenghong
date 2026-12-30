@@ -82,6 +82,12 @@
           <el-table-column label="金额" width="100">
             <template #default="{ row }"><b>¥{{ row.amount }}</b></template>
           </el-table-column>
+          <el-table-column label="手续费" width="90">
+            <template #default="{ row }">¥{{ row.fee ?? '0.00' }}</template>
+          </el-table-column>
+          <el-table-column label="到账金额" width="100">
+            <template #default="{ row }">¥{{ row.actualAmount ?? row.amount }}</template>
+          </el-table-column>
           <el-table-column label="状态" width="100">
             <template #default="{ row }"><el-tag :type="withdrawType(row.status)" size="small">{{ withdrawLabel(row.status) }}</el-tag></template>
           </el-table-column>
@@ -152,7 +158,11 @@ async function loadWithdraws() {
 
 async function approve(row) {
   try {
-    await ElMessageBox.confirm(`确认通过用户「${row.username}」的 ¥${row.amount} 提现申请？`, '审批确认', { type: 'warning' })
+    await ElMessageBox.confirm(
+      `确认通过用户「${row.username}」的提现申请？申请金额 ¥${row.amount}，手续费 ¥${row.fee ?? '0.00'}，预计到账 ¥${row.actualAmount ?? row.amount}。`,
+      '审批确认',
+      { type: 'warning' }
+    )
   } catch {
     return
   }

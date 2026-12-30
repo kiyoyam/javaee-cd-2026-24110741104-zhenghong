@@ -20,7 +20,8 @@
         </form>
         <form class="form" method="post" action="${pageContext.request.contextPath}/wallet/withdraw">
             <h3>申请提现</h3>
-            <label>金额<input name="amount" type="number" min="0.01" step="0.01" value="20.00"></label>
+            <label>申请金额<input name="amount" type="number" min="1.01" step="0.01" value="20.00"></label>
+            <p class="muted">手续费按申请金额的 1% 计算、最低 1.00 元，从申请金额中内扣；实际到账 = 申请金额 − 手续费。管理员通过后不退回，驳回则全额退回。</p>
             <button class="btn" type="submit">提交申请</button>
         </form>
     </div>
@@ -36,12 +37,14 @@
     </table>
     <h3>提现记录</h3>
     <table class="list">
-        <tr><th>时间</th><th>金额</th><th>状态</th><th>备注</th></tr>
+        <tr><th>时间</th><th>申请金额</th><th>手续费</th><th>到账金额</th><th>状态</th><th>备注</th></tr>
         <c:forEach var="w" items="${withdrawals}">
             <tr><td>${w.createTimeText}</td>
                 <td>￥<fmt:formatNumber value="${w.amount}" pattern="0.00"/></td>
+                <td>￥<fmt:formatNumber value="${w.fee}" pattern="0.00"/></td>
+                <td>￥<fmt:formatNumber value="${w.actualAmount}" pattern="0.00"/></td>
                 <td>${w.statusText}</td><td>${w.remark}</td></tr>
         </c:forEach>
-        <c:if test="${empty withdrawals}"><tr><td colspan="4" class="muted">暂无提现记录</td></tr></c:if>
+        <c:if test="${empty withdrawals}"><tr><td colspan="6" class="muted">暂无提现记录</td></tr></c:if>
     </table>
 </main></body></html>

@@ -9,6 +9,7 @@ import com.campus.errand.entity.Withdrawal;
 import com.campus.errand.util.DBUtil;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -47,6 +48,10 @@ public class WalletService {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("提现金额必须大于 0");
         }
+        BigDecimal fee = withdrawalFee(amount);
+        if (amount.compareTo(fee) <= 0) {
+            throw new BusinessException("提现金额必须大于手续费（最低1元）");
+        }
         Connection conn = null;
         try {
             conn = DBUtil.getConnection();
@@ -56,7 +61,7 @@ public class WalletService {
                 throw new BusinessException("余额不足");
             }
             userDao.addBalance(conn, userId, amount.negate());
-            withdrawalDao.insert(conn, userId, amount);
+            withdrawalDao.insert(conn, userId, amount, fee);
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             if (conn != null) {
@@ -69,5 +74,11 @@ public class WalletService {
                 conn.close();
             }
         }
+    }
+
+    /** 1% 手续费（四舍五入到分），最低 1.00 元；从申请金额中内扣。 */
+    static BigDecimal withdrawalFee(BigDecimal amount) {
+        BigDecimal fee = amount.multiply(new BigDecimal("0.01")).setScale(2, RoundingMode.HALF_UP);
+        return fee.max(new BigDecimal("1.00")).setScale(2, RoundingMode.UNNECESSARY);
     }
 }

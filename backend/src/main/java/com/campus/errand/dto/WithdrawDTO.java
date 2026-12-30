@@ -13,6 +13,6 @@ import java.math.BigDecimal;
 public class WithdrawDTO {
 
     @NotNull(message = "提现金额不能为空")
-    @DecimalMin(value = "0.01", message = "提现金额必须大于0")
+    @DecimalMin(value = "1.01", message = "提现金额必须大于手续费（最低1元），至少1.01元")
     private BigDecimal amount;
 }

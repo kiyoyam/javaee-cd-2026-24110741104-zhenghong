@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -45,6 +46,10 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class SettlementServiceImpl implements SettlementService {
+
+    /** 提现手续费：申请金额的 1%，最低 1.00 元；四舍五入到分，从申请金额中内扣。 */
+    private static final BigDecimal WITHDRAW_FEE_RATE = new BigDecimal("0.01");
+    private static final BigDecimal WITHDRAW_FEE_MIN = new BigDecimal("1.00");
 
     private final SettlementMapper settlementMapper;
     private final WithdrawalMapper withdrawalMapper;
@@ -110,19 +115,38 @@ public class SettlementServiceImpl implements SettlementService {
     @Transactional(rollbackFor = Exception.class)
     public void withdraw(Long userId, WithdrawDTO dto) {
         userService.getByIdRequired(userId);
+        BigDecimal amount = dto.getAmount();
+        BigDecimal fee = withdrawalFee(amount);
+        // 手续费从申请金额中内扣，申请金额必须足以覆盖手续费，避免到账为 0 或负数
+        if (amount.compareTo(fee) <= 0) {
+            throw new BusinessException("提现金额必须大于手续费（最低1元）");
+        }
         // 原子扣减余额
         int updated = userMapper.update(null, new LambdaUpdateWrapper<User>()
                 .eq(User::getId, userId)
-                .ge(User::getBalance, dto.getAmount())
-                .setSql("balance = balance - " + dto.getAmount().toPlainString()));
+                .ge(User::getBalance, amount)
+                .setSql("balance = balance - " + amount.toPlainString()));
         if (updated == 0) {
             throw new BusinessException("余额不足，无法提现");
         }
         Withdrawal w = new Withdrawal();
         w.setUserId(userId);
-        w.setAmount(dto.getAmount());
+        w.setAmount(amount);
+        w.setFee(fee);
         w.setStatus(Constants.WITHDRAW_PENDING);
         withdrawalMapper.insert(w);
+    }
+
+    /**
+     * 按申请金额计算提现手续费：1%（HALF_UP 到分），最低 1.00 元。
+     * 手续费从申请金额中内扣，实际到账为 amount - fee。
+     */
+    static BigDecimal withdrawalFee(BigDecimal amount) {
+        if (amount == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+        }
+        BigDecimal fee = amount.multiply(WITHDRAW_FEE_RATE).setScale(2, RoundingMode.HALF_UP);
+        return fee.max(WITHDRAW_FEE_MIN).setScale(2, RoundingMode.UNNECESSARY);
     }
 
     @Override
@@ -130,6 +154,7 @@ public class SettlementServiceImpl implements SettlementService {
         User user = userService.getByIdRequired(userId);
         WalletVO vo = new WalletVO();
         vo.setBalance(user.getBalance());
+        vo.setAvailableBalance(user.getBalance());
         vo.setFrozenBalance(user.getFrozenBalance());
         // 累计收入：作为跑腿员的 TASK 结算
         List<Settlement> incomeList = settlementMapper.selectList(new LambdaQueryWrapper<Settlement>()
@@ -148,6 +173,7 @@ public class SettlementServiceImpl implements SettlementService {
         List<Withdrawal> withdrawnList = withdrawalMapper.selectList(new LambdaQueryWrapper<Withdrawal>()
                 .eq(Withdrawal::getUserId, userId)
                 .eq(Withdrawal::getStatus, Constants.WITHDRAW_APPROVED));
+        // 累计提现为已通过申请的金额合计（申请金额已包含内扣手续费）
         vo.setTotalWithdrawn(withdrawnList.stream()
                 .map(Withdrawal::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
         // 完成接单数
@@ -293,6 +319,10 @@ public class SettlementServiceImpl implements SettlementService {
             vo.setId(w.getId());
             vo.setUserId(w.getUserId());
             vo.setAmount(w.getAmount());
+            BigDecimal fee = w.getFee() == null ? BigDecimal.ZERO : w.getFee();
+            vo.setFee(fee);
+            vo.setActualAmount(Constants.WITHDRAW_REJECTED.equals(w.getStatus())
+                    ? BigDecimal.ZERO : w.getAmount().subtract(fee));
             vo.setStatus(w.getStatus());
             vo.setRemark(w.getRemark());
             vo.setCreateTime(w.getCreateTime());

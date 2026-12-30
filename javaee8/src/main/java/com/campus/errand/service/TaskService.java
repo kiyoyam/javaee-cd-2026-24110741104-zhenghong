@@ -27,9 +27,9 @@ public class TaskService {
         }
     }
 
-    public long count(String keyword, String category, String status) throws SQLException {
+    public long count(String keyword, String category, String status, String sort) throws SQLException {
         try (Connection conn = DBUtil.getConnection()) {
-            return taskDao.count(conn, keyword, category, status);
+            return taskDao.count(conn, keyword, category, status, sort);
         }
     }
 
@@ -198,7 +198,7 @@ public class TaskService {
             userDao.addFrozen(conn, task.getPublisherId(), task.getReward().negate());
             userDao.addBalance(conn, task.getPublisherId(), task.getReward());
             orderDao.updateStatus(conn, taskId, "CANCELLED");
-            settlementDao.insert(conn, taskId, 0L, task.getPublisherId(), task.getPublisherId(),
+            settlementDao.insert(conn, taskId, 0L, task.getPublisherId(), null,
                     task.getReward(), "REFUND", "任务取消退款");
             conn.commit();
         } catch (SQLException | RuntimeException e) {

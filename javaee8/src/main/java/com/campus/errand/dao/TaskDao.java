@@ -77,6 +77,10 @@ public class TaskDao {
             sql.append("AND t.status = ? ");
             args.add(status);
         }
+        // “即将截止”默认只排尚未接单的开放任务；显式状态筛选时尊重筛选条件
+        if ("deadline".equals(sort) && (status == null || status.isEmpty())) {
+            sql.append("AND t.status = 'PENDING' ");
+        }
         if ("reward".equals(sort)) {
             sql.append("ORDER BY t.reward DESC, t.id DESC ");
         } else if ("deadline".equals(sort)) {
@@ -90,7 +94,7 @@ public class TaskDao {
         return Jdbc.query(conn, sql.toString(), this::map, args.toArray());
     }
 
-    public long count(Connection conn, String keyword, String category, String status)
+    public long count(Connection conn, String keyword, String category, String status, String sort)
             throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM task t WHERE 1 = 1 ");
         List<Object> args = new ArrayList<>();
@@ -106,6 +110,9 @@ public class TaskDao {
         if (status != null && !status.isEmpty()) {
             sql.append("AND t.status = ? ");
             args.add(status);
+        }
+        if ("deadline".equals(sort) && (status == null || status.isEmpty())) {
+            sql.append("AND t.status = 'PENDING' ");
         }
         return Jdbc.count(conn, sql.toString(), args.toArray());
     }
