@@ -10,7 +10,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_errand?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: ${MYSQL_PASSWORD:}   # 必须由环境变量提供，仓库中不保存口令
+    password: ${MYSQL_PASSWORD}    # 必须由环境变量提供，无默认值；仓库中不保存口令
   jackson:
     time-zone: GMT+8
 
@@ -30,7 +30,8 @@ springdoc:
     path: /swagger-ui.html
 
 jwt:
-  secret: campus-errand-jwt-secret-key-2026-1103-bytedance
+  # 必须由环境变量注入，仓库不保存签名密钥；启动前设置 JWT_SECRET（建议至少 32 个随机字符）
+  secret: ${JWT_SECRET}
   expire-hours: 24
 
 logging:

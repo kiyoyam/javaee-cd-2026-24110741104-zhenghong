@@ -12,13 +12,14 @@
 ## 一、功能概览
 
 - **账号与权限**：注册/登录（JWT + BCrypt）、当前用户、模拟充值、管理员拦截；`javaee8` 版本含登录失败限流（10 分钟 5 次锁定）。
-- **任务闭环**：发布任务冻结报酬、任务广场筛选/排序/分页、接单（并发安全条件更新）、开始配送、标记送达、发布者确认结算、取消退款。
+- **任务闭环**：发布任务冻结报酬、任务广场筛选/排序/分页（即将截止排序默认仅开放任务）、接单（并发安全条件更新，禁止自接）、开始配送、标记送达、发布者确认结算、取消退款。
 - **接单后直达**：工作台首页（今日接单、进行中、已完成、收入、信用评分、推荐任务；全部对接真实接口并配空状态提示）、我的接单状态分组/进度条/倒计时、菜单角标、接单成功提示查看我的接单。
-- **钱包与提现**：可用余额/冻结余额/收支统计、结算流水、模拟充值、提现申请、管理员审批通过/驳回（驳回退回）。
+- **钱包与提现**：可用余额/冻结余额/收支统计、结算流水、模拟充值、提现申请（手续费 1%、最低 1 元，内扣）、管理员审批通过/驳回（驳回全额退回）。
 - **评价中心（评分模板）**：订单完成后双方互评；评分方式统一为 **总评分 + 3 个维度**——总评分（1-5，必填）+ 3 个维度（配送速度、服务态度、完成质量，各 1-5，选填），另可填快捷标签（最多 6 个）、文字（≤500 字）并选择匿名；待评价/我收到的/我发出的；平均分、好评率、3 个维度均分、标签云；**标签云可点击按标签筛选评价（支持清除筛选与空结果提示）**。
 - **任务广场**：关键词/分类/状态、最新/报酬最高/即将截止排序、24 小时内截止加急标记与倒计时。
 - **管理后台**：用户检索、任务列表与状态筛选、结算记录、提现审批。
-- **JavaEE8 实验模块**：`javaee8/` 使用 JavaEE 8（`javax.servlet.*`）+ JSP/JSTL + JDBC + Tomcat 9 实现同一业务，附 Dockerfile/docker-compose、健康检查、CSV 导出与 `scripts/verify.sh`。
+- **JavaEE8 实验模块**：`javaee8/` 使用 JavaEE 8（`javax.servlet.*`）+ JSP/JSTL + JDBC + Tomcat 9 实现同一业务，附 Dockerfile/docker-compose、健康检查（与主系统同构）、CSV 导出与 `scripts/verify.sh`。
+- **接口约定**：主系统 `GET /api/health` 与 JavaEE8 `GET /health` 同构；`GET /wallet` 同时返回 `availableBalance` 与 `frozenBalance`（`/settlements/wallet` 兼容保留）。
 
 ---
 
@@ -43,6 +44,7 @@ campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-c
 ├── db/                              # 数据库脚本副本（课程检查用）
 │   ├── campus_errand.sql            # 主系统全量建库建表（含评价新字段）
 │   ├── upgrade_v2_evaluation.sql    # 旧库升级评价字段
+│   ├── upgrade_v3_withdrawal_fee.sql # 旧库升级：提现手续费字段、退款流水 runner_id 可空
 │   └── javaee8_init.sql             # JavaEE8 模块建表
 ├── docs/
 │   ├── 需求/需求规格说明书.md
@@ -59,9 +61,10 @@ campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-c
 │   └── src/main/java/com/campus/errand/
 │       ├── common/                  # Result、PageResult、异常、常量
 │       ├── config/                  # WebConfig、MyBatis-Plus、Jackson、OpenAPI、DataInitializer
-│       ├── controller/              # Auth/Task/Order/Settlement/Evaluation/Admin
+│       ├── controller/              # Auth/Task/Order/Settlement/Wallet/Health/Evaluation/Admin
 │       ├── dto/ · entity/ · mapper/ · service/ · security/ · vo/
-│       └── resources/application.yml
+│       └── resources/application.yml · application.yml.example（环境变量与密钥占位示例）
+│   └── src/test/                    # JUnit 5 单元测试（提现手续费边界）
 ├── frontend/                        # Vue3 + Vite 前端
 │   ├── package.json · vite.config.js
 │   └── src/{api,components,router,store,utils,views}
@@ -84,6 +87,9 @@ mysql --default-character-set=utf8mb4 -u root -p < db/campus_errand.sql
 
 # 如果是 2026-11-17 前的旧库，再执行一次增量升级脚本
 mysql --default-character-set=utf8mb4 -u root -p campus_errand < db/upgrade_v2_evaluation.sql
+
+# 第 3 轮新增：旧库升级提现手续费字段与退款流水可空 runner_id（不新建表）
+mysql --default-character-set=utf8mb4 -u root -p campus_errand < db/upgrade_v3_withdrawal_fee.sql
 ```
 
 首次启动后端且数据表为空时，`DataInitializer` 会自动写入演示账号与示例任务（见下节测试账号）。
@@ -92,14 +98,16 @@ mysql --default-character-set=utf8mb4 -u root -p campus_errand < db/upgrade_v2_e
 
 ```bash
 cd backend
-# 必须通过环境变量注入数据库口令，仓库中不保存任何口令
+# 必须通过环境变量注入数据库口令与 JWT 签名密钥，仓库中不保存任何口令/密钥
 export MYSQL_PASSWORD='你的数据库口令'      # Windows CMD: set MYSQL_PASSWORD=你的数据库口令
+export JWT_SECRET='至少32个随机字符的JWT签名密钥'  # Windows PowerShell: $env:JWT_SECRET='...'
 mvn spring-boot:run
 ```
 
 - 默认端口 `8080`，上下文路径 `/api`；数据库默认 `jdbc:mysql://localhost:3306/campus_errand`。
-- 也可在 IDEA 中打开 `backend`，配置 JDK 17（或项目可用的 JDK）与环境变量 `MYSQL_PASSWORD` 后运行 `com.campus.errand.ErrandApplication`。
+- 也可在 IDEA 中打开 `backend`，配置 JDK 17（或项目可用的 JDK）与环境变量 `MYSQL_PASSWORD`、`JWT_SECRET` 后运行 `com.campus.errand.ErrandApplication`。
 - 接口文档（Swagger）：启动后访问 `http://localhost:8080/api/swagger-ui.html`。
+- 健康检查：`GET http://localhost:8080/api/health`；钱包余额：`GET http://localhost:8080/api/wallet`（需 Bearer Token）。
 
 ### 3. 前端（Vue3 + Vite）
 
@@ -132,7 +140,7 @@ export DB_PASSWORD='你的数据库口令'      # 必填，无默认口令
 
 演示链路：`stu001 发布任务（先模拟充值） → runner001 登录工作台 → 任务广场接单（角标+1，可直达我的接单）→ 开始配送 → 标记送达 → stu001 确认完成（结算）→ 双方评价中心提交评价 → 查看汇总/标签云`。
 
-> 演示口令仅用于课程环境，实际部署请更换；数据库口令通过环境变量注入，提交仓库时不得写入任何密钥/口令。
+> 演示口令仅用于课程环境，实际部署请更换；数据库口令与 JWT 签名密钥均通过环境变量注入，提交仓库时不得写入任何密钥/口令。配置示例见 `backend/src/main/resources/application.yml.example`。
 
 ---
 
@@ -141,7 +149,7 @@ export DB_PASSWORD='你的数据库口令'      # 必填，无默认口令
 | 课程要求/材料 | 文件 |
 | --- | --- |
 | README | `README.md`（本文件） |
-| 数据库脚本 | `db/campus_errand.sql`、`db/upgrade_v2_evaluation.sql`、`db/javaee8_init.sql`；源文件 `backend/sql/`、`javaee8/sql/` |
+| 数据库脚本 | `db/campus_errand.sql`、`db/upgrade_v2_evaluation.sql`、`db/upgrade_v3_withdrawal_fee.sql`、`db/javaee8_init.sql`；源文件 `backend/sql/`、`javaee8/sql/` |
 | AI_LOG | [`AI_LOG.md`](AI_LOG.md) |
 | 需求文档 | [`docs/需求/需求规格说明书.md`](docs/需求/需求规格说明书.md) / 根目录索引 [`需求文档.md`](需求文档.md) |
 | 架构与数据库文档 | [`docs/设计/架构设计说明书.md`](docs/设计/架构设计说明书.md)、[`docs/设计/数据库设计说明书.md`](docs/设计/数据库设计说明书.md)、[`docs/设计/接口清单.md`](docs/设计/接口清单.md) / 根目录索引 [`架构与数据库文档.md`](架构与数据库文档.md) |

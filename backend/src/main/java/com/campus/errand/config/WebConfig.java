@@ -39,6 +39,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/auth/login",
                         "/auth/register",
+                        "/health",
                         "/error",
                         "/v3/api-docs/**",
                         "/swagger-ui/**",

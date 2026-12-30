@@ -52,7 +52,7 @@ public class TaskServlet extends HttpServlet {
             int page = WebUtil.intVal(req, "page", 1);
             int size = 12;
             List<Task> tasks = taskService.list(keyword, category, status, sort, page, size);
-            long total = taskService.count(keyword, category, status);
+            long total = taskService.count(keyword, category, status, sort);
             req.setAttribute("tasks", tasks);
             req.setAttribute("total", total);
             req.setAttribute("page", page);

@@ -7,6 +7,7 @@ public class Withdrawal {
     private long id;
     private long userId;
     private BigDecimal amount;
+    private BigDecimal fee;
     private String status;
     private String remark;
     private LocalDateTime createTime;
@@ -19,6 +20,12 @@ public class Withdrawal {
     public void setUserId(long userId) { this.userId = userId; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public BigDecimal getFee() { return fee == null ? BigDecimal.ZERO : fee; }
+    public void setFee(BigDecimal fee) { this.fee = fee; }
+    public BigDecimal getActualAmount() {
+        if (amount == null || "REJECTED".equals(status)) return BigDecimal.ZERO;
+        return amount.subtract(getFee());
+    }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getRemark() { return remark; }

@@ -56,7 +56,7 @@ CREATE TABLE `settlement` (
   `task_id` bigint NOT NULL COMMENT '任务ID',
   `order_id` bigint DEFAULT NULL COMMENT '接单记录ID',
   `publisher_id` bigint NOT NULL COMMENT '发布者ID',
-  `runner_id` bigint NOT NULL COMMENT '跑腿员ID',
+  `runner_id` bigint DEFAULT NULL COMMENT '跑腿员ID（取消退款且尚无跑腿员时可为空）',
   `amount` decimal(12,2) NOT NULL COMMENT '结算金额',
   `type` varchar(20) NOT NULL DEFAULT 'TASK' COMMENT '类型:TASK任务结算/REFUND退款',
   `status` varchar(20) NOT NULL DEFAULT 'SUCCESS' COMMENT '状态:SUCCESS',
@@ -122,6 +122,7 @@ CREATE TABLE `withdrawal` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '提现ID',
   `user_id` bigint NOT NULL COMMENT '申请用户ID',
   `amount` decimal(12,2) NOT NULL COMMENT '提现金额',
+  `fee` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '手续费（申请金额1%，最低1元，内扣）',
   `status` varchar(20) NOT NULL DEFAULT 'PENDING' COMMENT '状态:PENDING/APPROVED/REJECTED',
   `remark` varchar(255) DEFAULT NULL COMMENT '备注(驳回原因等)',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
@@ -139,4 +140,3 @@ CREATE TABLE `withdrawal` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
-

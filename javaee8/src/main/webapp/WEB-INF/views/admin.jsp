@@ -42,10 +42,12 @@
 
     <h3>提现审批</h3>
     <table class="list">
-        <tr><th>ID</th><th>用户</th><th>金额</th><th>状态</th><th>操作</th></tr>
+        <tr><th>ID</th><th>用户</th><th>申请金额</th><th>手续费</th><th>到账金额</th><th>状态</th><th>操作</th></tr>
         <c:forEach var="w" items="${withdrawals}">
             <tr><td>${w.id}</td><td>${w.username}</td>
                 <td>￥<fmt:formatNumber value="${w.amount}" pattern="0.00"/></td>
+                <td>￥<fmt:formatNumber value="${w.fee}" pattern="0.00"/></td>
+                <td>￥<fmt:formatNumber value="${w.actualAmount}" pattern="0.00"/></td>
                 <td>${w.statusText}</td>
                 <td>
                     <c:if test="${w.status == 'PENDING'}">
@@ -61,7 +63,7 @@
                     </c:if>
                 </td></tr>
         </c:forEach>
-        <c:if test="${empty withdrawals}"><tr><td colspan="5" class="muted">暂无提现申请</td></tr></c:if>
+        <c:if test="${empty withdrawals}"><tr><td colspan="7" class="muted">暂无提现申请</td></tr></c:if>
     </table>
 
     <h3>结算记录</h3>

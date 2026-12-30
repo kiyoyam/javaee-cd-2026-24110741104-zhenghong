@@ -100,7 +100,8 @@ public class TaskServiceImpl implements TaskService {
         if (StringUtils.hasText(dto.getCategory())) {
             qw.eq(Task::getCategory, dto.getCategory());
         }
-        if (StringUtils.hasText(dto.getStatus())) {
+        boolean hasStatusFilter = StringUtils.hasText(dto.getStatus());
+        if (hasStatusFilter) {
             qw.eq(Task::getStatus, dto.getStatus());
         }
         // 排序：默认最新，支持按报酬、截止时间
@@ -108,6 +109,11 @@ public class TaskServiceImpl implements TaskService {
         if ("reward".equalsIgnoreCase(sort)) {
             qw.orderByDesc(Task::getReward).orderByDesc(Task::getCreateTime);
         } else if ("deadline".equalsIgnoreCase(sort)) {
+            // “即将截止”排序只对尚未接单的开放任务生效；否则已取消/已完成历史单会混入排序
+            // 用户显式选择状态筛选时以筛选条件为准
+            if (!hasStatusFilter) {
+                qw.eq(Task::getStatus, Constants.STATUS_PENDING);
+            }
             qw.orderByAsc(Task::getDeadline).orderByDesc(Task::getCreateTime);
         } else {
             qw.orderByDesc(Task::getCreateTime);
@@ -147,6 +153,7 @@ public class TaskServiceImpl implements TaskService {
                 .eq(Task::getId, taskId)
                 .eq(Task::getStatus, Constants.STATUS_PENDING)
                 .isNull(Task::getRunnerId)
+                .ne(Task::getPublisherId, userId)
                 .set(Task::getRunnerId, userId)
                 .set(Task::getStatus, Constants.STATUS_ACCEPTED));
         if (updated == 0) {

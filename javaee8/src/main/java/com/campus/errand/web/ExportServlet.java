@@ -2,6 +2,7 @@ package com.campus.errand.web;
 
 import com.campus.errand.entity.Task;
 import com.campus.errand.service.TaskService;
+import com.campus.errand.util.WebUtil;
 
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -11,7 +12,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.List;
 
-/** 导出任务广场当前数据为 CSV，便于课程演示与统计分析。 */
+/** 按任务广场当前筛选/排序条件导出 CSV（最多 500 条），便于课程演示与统计分析。 */
 @WebServlet("/export/tasks.csv")
 public class ExportServlet extends HttpServlet {
 
@@ -22,7 +23,11 @@ public class ExportServlet extends HttpServlet {
         resp.setContentType("text/csv;charset=UTF-8");
         resp.setHeader("Content-Disposition", "attachment; filename=tasks.csv");
         try {
-            List<Task> tasks = taskService.list("", "", "", "", 1, 500);
+            String keyword = WebUtil.str(req, "keyword");
+            String category = WebUtil.str(req, "category");
+            String status = WebUtil.str(req, "status");
+            String sort = WebUtil.str(req, "sort");
+            List<Task> tasks = taskService.list(keyword, category, status, sort, 1, 500);
             PrintWriter out = resp.getWriter();
             out.write('\ufeff');
             out.println("ID,标题,分类,报酬,取件地址,送达地址,状态,发布者,截止时间");

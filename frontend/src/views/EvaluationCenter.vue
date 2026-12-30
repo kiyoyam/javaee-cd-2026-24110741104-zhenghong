@@ -220,6 +220,7 @@ function filterByTag(tag, fromCloud = false) {
   } else if (tab.value !== 'received' && tab.value !== 'sent') {
     tab.value = 'received'
   }
+  // 标签变化必须回到第 1 页，避免在多页列表的旧页码上筛选出现假空页
   page.value = 1
   loadRecords(1)
 }
