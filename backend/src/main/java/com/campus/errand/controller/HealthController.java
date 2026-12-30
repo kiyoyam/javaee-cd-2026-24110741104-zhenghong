@@ -26,7 +26,7 @@ public class HealthController {
         this.dataSource = dataSource;
     }
 
-    @GetMapping("/health")
+    @GetMapping("/api/health")
     public ResponseEntity<Map<String, Object>> health() {
         boolean dbUp = false;
         try (Connection connection = dataSource.getConnection()) {

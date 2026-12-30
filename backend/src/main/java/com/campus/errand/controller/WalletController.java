@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 钱包余额查询接口。
  *
- * GET /wallet 同时返回 availableBalance（可用余额）与 frozenBalance（冻结余额），
- * 前端工作台/钱包页无需再发起额外请求。旧路径 GET /settlements/wallet 保留兼容。
+ * GET /api/wallet 同时返回 availableBalance（可用余额）与 frozenBalance（冻结余额），
+ * 前端工作台/钱包页无需再发起额外请求。旧路径 GET /api/settlements/wallet 保留兼容。
  */
 @RestController
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public class WalletController {
 
     private final SettlementService settlementService;
 
-    @GetMapping("/wallet")
+    @GetMapping("/api/wallet")
     public Result<WalletVO> wallet() {
         return Result.ok(settlementService.wallet(UserContext.userId()));
     }

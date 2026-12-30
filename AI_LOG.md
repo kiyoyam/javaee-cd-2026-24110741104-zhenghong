@@ -24,6 +24,7 @@
 | 2026-12-30（第 3 次评语） | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 3 次评语整改：提现手续费规则与落库、截止排序仅开放任务、健康检查/钱包接口统一、JWT 密钥环境变量化、配置样例、标签筛选分页与自接单验证、测试补强；另修复待接单取消退款与 CSV 筛选导出 |
 | 2026-12-30（收尾补充） | DeepSeek Harness 编程助手（deepseek-flash） | “直接完整弄完”收尾：本地开发库备份并升级 v3、接口回归/并发压测脚本与 Playwright UI 用例固化到仓库并接入 GitHub Actions CI、验证 JavaEE8 Docker Compose 运行态、同步测试报告与文档 |
 | 2026-12-30（提交范围澄清） | DeepSeek Harness 编程助手（deepseek-flash） | 按用户说明将答辩提纲从项目仓库移出，另存为仓库外独立文件，仓库只保留项目内容 |
+| 2026-12-30（一键演示改造） | DeepSeek Harness 编程助手（deepseek-flash） | 让后端根路径托管前端构建产物，IDEA 只运行 ErrandApplication 后直接打开 `http://localhost:8080/`；本地 `.env` 自动导入与启动 URL 日志 |
 
 **AI 使用原则**：AI 产出均需人工可解释、可复现验证；不伪造运行结果与提交时序；涉及依赖版本与安全配置的建议先核对项目基线（Spring Boot 2.7.18/javax、JavaEE 8/Tomcat 9）后再采纳。
 
@@ -169,6 +170,18 @@
 | AI 产出摘要 | 将 `docs/答辩/答辩提纲.md` 从 Git 仓库移除并删除空目录；内容原样另存到仓库外 `E:\IdeaProjects\答辩材料\答辩提纲.md`（移动前 SHA-256 一致）；同步清理 AI_LOG、评审与迭代记录中的表述，说明答辩提纲为仓库外独立文件；提交后仓库不再包含答辩提纲。 |
 | 采纳与修改情况 | 已采纳执行；答辩提纲内容未丢失；未改动任何项目代码、数据库脚本、测试或 CI。 |
 | 未采纳/注意事项 | 不再把答辩材料放入项目仓库或课程平台提交版本；独立答辩文件的后续编辑在仓库外进行。 |
+
+### 条目 A-11：一键演示改造——后端托管前端与本地环境变量（2026-12-30）
+
+| 项目 | 内容 |
+| --- | --- |
+| 时间 | 2026-12-30 18:19 起 |
+| 工具 | DeepSeek Harness 编程助手（deepseek-flash） |
+| 目的 | 按用户要求实现“只在 IDEA 运行后端，控制台给出网址，浏览器直接打开即可演示”，不再需要单独启动前端终端和手动设置密码变量 |
+| 用户提示要点 | “帮我弄了直接让我可以演试时直接可以启动，我只用在idea里运行后生成网址我随后直接在浏览器打开” |
+| AI 产出结果 | ① 后端上下文改为根路径 `/`，8 个控制器映射统一加 `/api` 前缀；`WebConfig` 拦截路径改为 `/api/**` 与 `/api/admin/**`，对外 API 路径保持不变；② 新增 `SpaController` 将 `/`、`/login`、`/workbench`、`/tasks` 等 Vue history 路由转发到 `index.html`；③ 重新构建前端并同步 `frontend/dist/**` 到 `backend/src/main/resources/static/`；④ 新增 `StartupUrlLogger`，启动日志打印 `演示入口（后端已托管前端）: http://localhost:8080/`、API 与 Swagger 地址；⑤ `application.yml` 可选导入项目根目录/`backend` 目录下的 `.env`（已 `.gitignore`），本机创建 `backend/.env` 提供 `MYSQL_PASSWORD` 与随机 `JWT_SECRET`（文档与仓库不记录明文）；⑥ `application.yml.example`、README、部署说明、接口清单、架构文档、项目总结、测试报告与 E2E/CI 默认地址同步；桌面演示流程与演讲稿同步改为一键启动说明 |
+| 采纳与修改情况 | 已按需求完成并实测：`mvn test` 通过；不设置 `MYSQL_PASSWORD`/`JWT_SECRET` 环境变量、仅依赖 `backend/.env` 启动成功；`/`、`/login` 返回 200 HTML，`/api/health` 200，Swagger 302 到 `/swagger-ui/index.html`，未登录 `/api/tasks` 返回 401 业务 JSON，登录 API 200；在隔离库执行 API 回归与 20×5 并发压测全部通过；Playwright 2 项直接访问 `http://127.0.0.1:8080` 通过。README/部署/接口/架构/测试报告与桌面演示文档同步。 |
+| 未采纳/注意事项 | 没有把真实数据库口令、JWT 密钥写入仓库或文档；`backend/.env` 仅存在于本机且被 `.gitignore` 忽略（需由使用者确认不被提交）；Swagger 地址由 `/api/swagger-ui.html` 改为 `/swagger-ui.html`，API 路径 `/api/**` 不变；演示主线仍只走主系统，JavaEE8 仍按 Q3 对照。 |
 
 ---
 

@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 接口文档配置（访问 /api/swagger-ui.html）
+ * 接口文档配置（启动后访问 /swagger-ui.html；API 前缀为 /api/**）
  */
 @Configuration
 public class OpenApiConfig {

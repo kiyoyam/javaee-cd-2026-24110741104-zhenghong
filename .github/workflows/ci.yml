@@ -69,6 +69,12 @@ jobs:
           tail -n 120 /tmp/backend.log
           exit 1
 
+      - name: Verify backend-served SPA and API prefix
+        run: |
+          curl -fsS http://127.0.0.1:8080/ | grep -q '校园跑腿'
+          curl -fsS http://127.0.0.1:8080/login | grep -q '校园跑腿'
+          curl -fsS http://127.0.0.1:8080/api/health | grep -q '"status":"UP"'
+
       - name: API regression and concurrency stress
         run: >-
           python3 scripts/verify_round3_api.py
@@ -146,20 +152,6 @@ jobs:
           npm ci
           npm run build
 
-      - name: Start Vite dev server
-        working-directory: frontend
-        run: |
-          nohup npm run dev -- --host 127.0.0.1 > /tmp/vite.log 2>&1 &
-          for i in {1..30}; do
-            if curl -fsS -o /dev/null http://127.0.0.1:5173/; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "vite did not start"
-          tail -n 80 /tmp/vite.log
-          exit 1
-
       - name: Install Playwright + browser
         working-directory: e2e
         run: |
@@ -168,6 +160,9 @@ jobs:
 
       - name: Run UI regression
         working-directory: e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+          API_BASE_URL: http://127.0.0.1:8080/api
         run: npm test
 
       - name: Upload Playwright failure artifacts
@@ -180,14 +175,12 @@ jobs:
             e2e/test-results
           if-no-files-found: ignore
 
-      - name: Upload backend/Vite logs
+      - name: Upload backend log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ui-job-logs
-          path: |
-            /tmp/backend.log
-            /tmp/vite.log
+          path: /tmp/backend.log
           if-no-files-found: ignore
 
   javaee8-docker:

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "结算模块")
 @RestController
-@RequestMapping("/settlements")
+@RequestMapping("/api/settlements")
 @RequiredArgsConstructor
 public class SettlementController {
 

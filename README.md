@@ -66,7 +66,8 @@ campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-c
 │       ├── config/                  # WebConfig、MyBatis-Plus、Jackson、OpenAPI、DataInitializer
 │       ├── controller/              # Auth/Task/Order/Settlement/Wallet/Health/Evaluation/Admin
 │       ├── dto/ · entity/ · mapper/ · service/ · security/ · vo/
-│       └── resources/application.yml · application.yml.example（环境变量与密钥占位示例）
+│       ├── resources/application.yml · application.yml.example（环境变量与密钥占位示例）
+│       └── resources/static/        # 前端构建产物（后端根路径托管，IDEA 只运行后端即可演示）
 │   └── src/test/                    # JUnit 5 单元测试（提现手续费边界）
 ├── frontend/                        # Vue3 + Vite 前端
 │   ├── package.json · vite.config.js
@@ -97,30 +98,41 @@ mysql --default-character-set=utf8mb4 -u root -p campus_errand < db/upgrade_v3_w
 
 首次启动后端且数据表为空时，`DataInitializer` 会自动写入演示账号与示例任务（见下节测试账号）。
 
-### 2. 后端（Spring Boot）
+### 2. 一键演示（推荐：只在 IDEA 运行后端）
 
-```bash
-cd backend
-# 必须通过环境变量注入数据库口令与 JWT 签名密钥，仓库中不保存任何口令/密钥
-export MYSQL_PASSWORD='你的数据库口令'      # Windows CMD: set MYSQL_PASSWORD=你的数据库口令
-export JWT_SECRET='至少32个随机字符的JWT签名密钥'  # Windows PowerShell: $env:JWT_SECRET='...'
-mvn spring-boot:run
-```
+前端构建产物已经打包到 `backend/src/main/resources/static/`，**由后端根路径托管**；日常演示不需要单独启动前端开发服务器。
 
-- 默认端口 `8080`，上下文路径 `/api`；数据库默认 `jdbc:mysql://localhost:3306/campus_errand`。
-- 也可在 IDEA 中打开 `backend`，配置 JDK 17（或项目可用的 JDK）与环境变量 `MYSQL_PASSWORD`、`JWT_SECRET` 后运行 `com.campus.errand.ErrandApplication`。
-- 接口文档（Swagger）：启动后访问 `http://localhost:8080/api/swagger-ui.html`。
-- 健康检查：`GET http://localhost:8080/api/health`；钱包余额：`GET http://localhost:8080/api/wallet`（需 Bearer Token）。
+1. 用 IntelliJ IDEA 打开 `backend`（或后端 Maven 项目），JDK 选择 17，运行 `com.campus.errand.ErrandApplication`。
+2. 控制台会打印：
+   `演示入口（后端已托管前端）: http://localhost:8080/`
+3. 浏览器直接打开 **`http://localhost:8080/`**，用 `stu001 / runner001 / admin`（密码 `123456`）登录即可。
 
-### 3. 前端（Vue3 + Vite）
+- 接口地址仍是 `http://localhost:8080/api/**`（与原 `context-path=/api` 时的外部路径完全一致）。
+- 数据库默认 `jdbc:mysql://localhost:3306/campus_errand`；`MYSQL_PASSWORD` 与 `JWT_SECRET` 都没有默认值，必须由本机环境提供。`backend/.env`（已 `.gitignore`，不提交）可写：
+  ```text
+  MYSQL_PASSWORD=你的数据库口令
+  JWT_SECRET=至少32个随机字符的JWT签名密钥
+  ```
+  应用启动时会自动导入项目根目录或 `backend` 目录下的 `.env`；环境变量仍然优先。模板见 `backend/src/main/resources/application.yml.example`。
+- 命令行运行：在 `backend` 目录执行 `mvn spring-boot:run`（若没有 `.env`，先按上面设置环境变量）。
+- 接口文档（Swagger）：`http://localhost:8080/swagger-ui.html`；健康检查：`GET http://localhost:8080/api/health`；钱包：`GET http://localhost:8080/api/wallet`（需 Bearer Token）。
+
+### 3. 前端（Vue3 + Vite，仅开发/改界面时）
+
+演示时无需启动本节。如果修改了前端代码，需要重新生成并同步到后端静态资源：
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev       # 可选开发模式：http://localhost:5173，代理 /api → localhost:8080
+npm run build     # 构建到 frontend/dist
+
+# 将构建产物同步到后端，随后重启 IDEA 后端即可在 http://localhost:8080/ 看到最新界面
+cd ..
+xcopy /E /I /Y frontend\dist backend\src\main\resources\static
 ```
 
-浏览器访问 `http://localhost:5173`，开发代理已配置 `/api → http://localhost:8080`。生产构建：`npm run build`。
+生产/演示模式下浏览器只访问 `http://localhost:8080/`，不需要打开 5173。
 
 ### 4. JavaEE8 实验模块（可选）
 
@@ -143,20 +155,20 @@ python scripts/verify_round3_api.py --base http://127.0.0.1:8080/api \
 # 与 JavaEE8 运行实例比较 /health JSON（JavaEE8 启动在 18080 时）
 python scripts/verify_round3_api.py --javaee8-base http://127.0.0.1:18080 --javaee8-health-only
 
-# 界面回归：Vite 运行在 5173 后执行；脚本通过 API 自行造数
+# 界面回归：后端 8080 启动后即可执行（后端已托管前端）；脚本通过 API 自行造数
 cd e2e
 npm install
 npx playwright install chromium        # 本机已有 Edge 可跳过并设置 E2E_CHANNEL=msedge
 npm test
 ```
 
-Windows PowerShell 使用本机 Edge 时：`$env:E2E_CHANNEL='msedge'; npm test`。UI 用例覆盖提现弹窗手续费/预计到账预览、评价中心第 2 页点击标签云后回到第 1 页显示匹配记录。API 脚本覆盖健康检查、钱包字段、提现手续费内扣/到账/驳回/通过、截止排序状态过滤、发布者自接单、待接单取消退款、评价标签筛选与并发接单。新增 JUnit 测试：`cd backend && mvn test`（`WithdrawalFeeTest`）。
+Windows PowerShell 使用本机 Edge 时：`$env:E2E_CHANNEL='msedge'; npm test`（默认访问 `http://127.0.0.1:8080`；若要测 Vite 开发服务器可设置 `E2E_BASE_URL=http://127.0.0.1:5173`）。UI 用例覆盖提现弹窗手续费/预计到账预览、评价中心第 2 页点击标签云后回到第 1 页显示匹配记录。API 脚本覆盖健康检查、钱包字段、提现手续费内扣/到账/驳回/通过、截止排序状态过滤、发布者自接单、待接单取消退款、评价标签筛选与并发接单。新增 JUnit 测试：`cd backend && mvn test`（`WithdrawalFeeTest`）。
 
 ### 6. CI 与 Docker 验证
 
 - `.github/workflows/ci.yml` 在 push `main`、Pull Request 和手动触发时运行三个并行作业：
   1. `backend-and-api`：MySQL 8.0 服务容器 → 导入 `db/campus_errand.sql` → 后端 `mvn test` → 启动后端（环境变量注入 `MYSQL_PASSWORD`/`JWT_SECRET`）→ 运行 API 回归与 20×5 并发压测；
-  2. `ui-e2e`：独立 MySQL/后端 → 前端 `npm ci && npm run build` → Vite → Playwright Chromium 界面回归（上传失败截图/报告）；
+  2. `ui-e2e`：独立 MySQL/后端 → 前端 `npm ci && npm run build` → 用后端托管的 SPA（8080）跑 Playwright Chromium 界面回归（上传失败截图/报告）；
   3. `javaee8-docker`：构建 `campus-errand.war` → `javaee8/docker-compose.yml` 启动 MySQL 8.0 + Tomcat 9 → 校验 `/health` JSON 与 `/auth/login` 可访问。
 - 本机未安装 Docker 时可用 `docker compose -f javaee8/docker-compose.yml up -d --build`（需先 `cd javaee8 && mvn package -DskipTests` 并设置 `DB_PASSWORD`）；CI 作业会实际验证 Docker 运行态。
 
@@ -172,7 +184,7 @@ Windows PowerShell 使用本机 Edge 时：`$env:E2E_CHANNEL='msedge'; npm test`
 
 演示链路：`stu001 发布任务（先模拟充值） → runner001 登录工作台 → 任务广场接单（角标+1，可直达我的接单）→ 开始配送 → 标记送达 → stu001 确认完成（结算）→ 双方评价中心提交评价 → 查看汇总/标签云`。
 
-> 演示口令仅用于课程环境，实际部署请更换；数据库口令与 JWT 签名密钥均通过环境变量注入，提交仓库时不得写入任何密钥/口令。配置示例见 `backend/src/main/resources/application.yml.example`。
+> 演示口令仅用于课程环境，实际部署请更换；数据库口令与 JWT 签名密钥通过环境变量（本机开发也可写入已 gitignore 的 `backend/.env`）提供，提交仓库时不得写入任何密钥/口令。配置示例见 `backend/src/main/resources/application.yml.example`。
 
 ---
 
