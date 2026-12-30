@@ -1,11 +1,16 @@
 server:
   port: 8080
-  servlet:
-    context-path: /api
+  # 根路径由后端托管前端构建产物；接口统一在 /api/**（与原 context-path=/api 时的外部路径一致）
 
 spring:
   application:
     name: errand-server
+  config:
+    # 本机演示可在 backend/.env（已 gitignore）写 MYSQL_PASSWORD / JWT_SECRET；
+    # 环境变量仍优先，CI/部署可以不使用 .env。
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./backend/.env[.properties]
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_errand?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true

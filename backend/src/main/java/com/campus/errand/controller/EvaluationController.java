@@ -27,7 +27,7 @@ import java.util.List;
  */
 @Tag(name = "评价模块")
 @RestController
-@RequestMapping("/evaluations")
+@RequestMapping("/api/evaluations")
 @RequiredArgsConstructor
 public class EvaluationController {
 

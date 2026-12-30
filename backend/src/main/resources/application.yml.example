@@ -5,18 +5,24 @@
 #   MYSQL_PASSWORD   数据库口令，无默认值
 #   JWT_SECRET       JWT 签名密钥，无默认值；建议使用至少 32 个随机字符（如 openssl rand -base64 48）
 #
+# 本地演示也可以在 backend/.env（已 gitignore）写同样的两行；
+# 应用启动时会自动导入项目根目录或 backend 目录下的 .env，环境变量仍然优先。
+#
 # Windows PowerShell 示例：
 #   $env:MYSQL_PASSWORD = '你的数据库口令'
 #   $env:JWT_SECRET = '至少32位随机密钥'
 #   mvn spring-boot:run
 server:
   port: 8080
-  servlet:
-    context-path: /api
+  # 根路径由后端托管前端构建产物（classpath:/static/）；接口统一在 /api/**
 
 spring:
   application:
     name: errand-server
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./backend/.env[.properties]
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_errand?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true

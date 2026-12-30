@@ -33,22 +33,17 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 登录认证拦截器（放行登录注册与接口文档）
+        // 登录认证拦截器：只管 /api/**；根路径及静态资源用于托管 Vue 前端。
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/**")
+                .addPathPatterns("/api/**")
                 .excludePathPatterns(
-                        "/auth/login",
-                        "/auth/register",
-                        "/health",
-                        "/error",
-                        "/v3/api-docs/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/swagger-resources/**",
-                        "/webjars/**"
+                        "/api/auth/login",
+                        "/api/auth/register",
+                        "/api/health",
+                        "/api/error"
                 );
         // 管理员权限拦截器
-        registry.addInterceptor(adminInterceptor).addPathPatterns("/admin/**");
+        registry.addInterceptor(adminInterceptor).addPathPatterns("/api/admin/**");
     }
 
     @Bean

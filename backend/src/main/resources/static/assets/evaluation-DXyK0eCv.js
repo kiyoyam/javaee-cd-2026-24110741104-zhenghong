@@ -1,0 +1,1 @@
+import{B as t}from"./index-D5cQ2BWV.js";const e=a=>t.post("/evaluations",a),n=a=>t.get(`/evaluations/task/${a}`),o=a=>t.get("/evaluations/pending",{params:a}),i=a=>t.get("/evaluations/received",{params:a}),u=a=>t.get("/evaluations/sent",{params:a}),v=()=>t.get("/evaluations/summary/me");export{e,v as m,o as p,i as r,u as s,n as t};
