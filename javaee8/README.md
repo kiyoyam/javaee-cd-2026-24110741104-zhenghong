@@ -21,9 +21,9 @@
 - 接单、开始配送、标记送达、确认完成（结算）、取消退款
 - 我的发布 / 我的接单 / 工作台统计
 - 钱包：余额、冻结、充值、提现申请、结算记录
-- 评价中心：待评价、收到、发出、平均分（总评分 + 3 个维度 + 标签 + 匿名）
+- 评价中心：待评价、收到、发出、平均分（总评分 + 3 个维度 + 标签 + 匿名），标签云可点击按标签筛选
 - 管理后台：用户启停、任务总览、提现审批、结算记录
-- 健康检查 `/health`
+- 健康检查 `/health`（Spring Boot Actuator 风格 `{"status":"UP","components":{"db":{"status":"UP","details":{...}}}}`，数据库不可用返回 503/DOWN）
 
 ## 目录
 
@@ -36,7 +36,7 @@ src/main/java/com/campus/errand
 ├── listener/    InitDataListener
 ├── service/     AuthService TaskService WalletService EvaluationService AdminService
 ├── util/        DBUtil Jdbc RowMapper WebUtil
-└── web/         AuthServlet TaskServlet MyServlet WalletServlet EvalServlet AdminServlet HealthServlet
+└── web/         AuthLoginServlet AuthRegisterServlet UserInfoServlet AuthRechargeServlet TaskServlet MyServlet WalletServlet EvalServlet AdminServlet ExportServlet HealthServlet
 src/main/webapp
 ├── WEB-INF/views/*.jsp
 ├── WEB-INF/web.xml
