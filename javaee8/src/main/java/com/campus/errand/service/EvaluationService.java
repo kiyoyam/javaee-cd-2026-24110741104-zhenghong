@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class EvaluationService {
@@ -75,6 +77,36 @@ public class EvaluationService {
         try (Connection conn = DBUtil.getConnection()) {
             return evaluationDao.byEvaluator(conn, userId, 50);
         }
+    }
+
+    /** 按快捷标签精确筛选评价（支持英文/中文逗号分隔的旧数据）。 */
+    public List<Evaluation> filterByTag(List<Evaluation> list, String tag) {
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        if (tag == null || tag.trim().isEmpty()) {
+            return list;
+        }
+        String target = tag.trim();
+        List<Evaluation> result = new ArrayList<>();
+        for (Evaluation e : list) {
+            if (hasTag(e.getTags(), target)) {
+                result.add(e);
+            }
+        }
+        return result;
+    }
+
+    private boolean hasTag(String tags, String target) {
+        if (tags == null || tags.trim().isEmpty()) {
+            return false;
+        }
+        for (String tag : tags.split("[,，]")) {
+            if (target.equals(tag.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<Evaluation> pending(long userId) throws SQLException {

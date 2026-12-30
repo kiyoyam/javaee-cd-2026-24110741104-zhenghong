@@ -20,11 +20,11 @@ public interface EvaluationService {
     /** 待评价订单：我参与且已完成、但我还没评价的任务 */
     PageResult<EvaluationPendingVO> pending(Long userId, Integer page, Integer size);
 
-    /** 我收到的评价 */
-    PageResult<EvaluationVO> received(Long userId, Integer page, Integer size);
+    /** 我收到的评价（tag 可选：按快捷标签精确筛选） */
+    PageResult<EvaluationVO> received(Long userId, Integer page, Integer size, String tag);
 
-    /** 我发出的评价 */
-    PageResult<EvaluationVO> sent(Long userId, Integer page, Integer size);
+    /** 我发出的评价（tag 可选：按快捷标签精确筛选） */
+    PageResult<EvaluationVO> sent(Long userId, Integer page, Integer size, String tag);
 
     /** 某用户的评价汇总 */
     EvaluationSummaryVO summary(Long userId);
