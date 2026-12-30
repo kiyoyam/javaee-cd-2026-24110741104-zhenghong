@@ -41,6 +41,9 @@ campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-c
 ├── 需求文档.md                       # 需求文档纯索引（不重复正文）
 ├── 架构与数据库文档.md                # 架构/数据库文档纯索引（不重复正文）
 ├── .gitignore                       # 排除 node_modules、target、dist、IDE 等
+├── .github/workflows/ci.yml          # CI：后端单测+API回归/并发压测、前端+UI回归、JavaEE8 Docker
+├── scripts/verify_round3_api.py     # 可复现 API 回归与并发接单压测（仅 Python 标准库）
+├── e2e/                             # Playwright UI 回归（提现手续费预览、评价标签分页重置）
 ├── db/                              # 数据库脚本副本（课程检查用）
 │   ├── campus_errand.sql            # 主系统全量建库建表（含评价新字段）
 │   ├── upgrade_v2_evaluation.sql    # 旧库升级评价字段
@@ -57,7 +60,7 @@ campus-errand/                       # Git 根目录（GitHub 仓库名 javaee-c
 │   └── 评审与迭代记录.md
 ├── backend/                         # Spring Boot 主后端
 │   ├── pom.xml
-│   ├── sql/campus_errand.sql · upgrade_v2_evaluation.sql
+│   ├── sql/campus_errand.sql · upgrade_v2_evaluation.sql · upgrade_v3_withdrawal_fee.sql
 │   └── src/main/java/com/campus/errand/
 │       ├── common/                  # Result、PageResult、异常、常量
 │       ├── config/                  # WebConfig、MyBatis-Plus、Jackson、OpenAPI、DataInitializer
@@ -127,6 +130,35 @@ mvn clean package -DskipTests
 export DB_PASSWORD='你的数据库口令'      # 必填，无默认口令
 # 将 target/campus-errand.war 部署到 Tomcat 9（详见 javaee8/DEPLOY.md 或 docs/部署说明.md）
 ```
+
+### 5. 自动化测试（第 3 轮整改补充）
+
+> 以下命令会注册随机测试用户并写入测试任务/评价，请只对**隔离测试库**执行；需要先在 8080 启动主后端。
+
+```bash
+# 主系统 API 回归 + 20 个任务 × 5 个并发接单请求压力测试（约 1 分钟）
+python scripts/verify_round3_api.py --base http://127.0.0.1:8080/api \
+  --stress-tasks 20 --stress-workers 5
+
+# 与 JavaEE8 运行实例比较 /health JSON（JavaEE8 启动在 18080 时）
+python scripts/verify_round3_api.py --javaee8-base http://127.0.0.1:18080 --javaee8-health-only
+
+# 界面回归：Vite 运行在 5173 后执行；脚本通过 API 自行造数
+cd e2e
+npm install
+npx playwright install chromium        # 本机已有 Edge 可跳过并设置 E2E_CHANNEL=msedge
+npm test
+```
+
+Windows PowerShell 使用本机 Edge 时：`$env:E2E_CHANNEL='msedge'; npm test`。UI 用例覆盖提现弹窗手续费/预计到账预览、评价中心第 2 页点击标签云后回到第 1 页显示匹配记录。API 脚本覆盖健康检查、钱包字段、提现手续费内扣/到账/驳回/通过、截止排序状态过滤、发布者自接单、待接单取消退款、评价标签筛选与并发接单。新增 JUnit 测试：`cd backend && mvn test`（`WithdrawalFeeTest`）。
+
+### 6. CI 与 Docker 验证
+
+- `.github/workflows/ci.yml` 在 push `main`、Pull Request 和手动触发时运行三个并行作业：
+  1. `backend-and-api`：MySQL 8.0 服务容器 → 导入 `db/campus_errand.sql` → 后端 `mvn test` → 启动后端（环境变量注入 `MYSQL_PASSWORD`/`JWT_SECRET`）→ 运行 API 回归与 20×5 并发压测；
+  2. `ui-e2e`：独立 MySQL/后端 → 前端 `npm ci && npm run build` → Vite → Playwright Chromium 界面回归（上传失败截图/报告）；
+  3. `javaee8-docker`：构建 `campus-errand.war` → `javaee8/docker-compose.yml` 启动 MySQL 8.0 + Tomcat 9 → 校验 `/health` JSON 与 `/auth/login` 可访问。
+- 本机未安装 Docker 时可用 `docker compose -f javaee8/docker-compose.yml up -d --build`（需先 `cd javaee8 && mvn package -DskipTests` 并设置 `DB_PASSWORD`）；CI 作业会实际验证 Docker 运行态。
 
 ---
 

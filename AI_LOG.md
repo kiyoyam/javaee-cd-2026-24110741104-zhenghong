@@ -22,6 +22,7 @@
 | 2026-12-29 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 1 次评语整改：纯索引、Mermaid 语法修复、评价口径统一、SQL 实测与结构导出、测试 AC 覆盖矩阵与并发实测、AI_LOG 时段补核 |
 | 2026-12-30 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 2 次评语整改：补全术语表与 JavaEE8 分层图、README 技术栈纯文本、拆分认证 Servlet、工作台真实接口与空状态、评价标签筛选、健康检查 Actuator 风格、升级脚本实测与测试补强 |
 | 2026-12-30（第 3 次评语） | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 3 次评语整改：提现手续费规则与落库、截止排序仅开放任务、健康检查/钱包接口统一、JWT 密钥环境变量化、配置样例、标签筛选分页与自接单验证、测试补强；另修复待接单取消退款与 CSV 筛选导出 |
+| 2026-12-30（收尾补充） | DeepSeek Harness 编程助手（deepseek-flash） | “直接完整弄完”收尾：本地开发库备份并升级 v3、接口回归/并发压测脚本与 Playwright UI 用例固化到仓库并接入 GitHub Actions CI、验证 JavaEE8 Docker Compose 运行态、同步测试报告与文档 |
 
 **AI 使用原则**：AI 产出均需人工可解释、可复现验证；不伪造运行结果与提交时序；涉及依赖版本与安全配置的建议先核对项目基线（Spring Boot 2.7.18/javax、JavaEE 8/Tomcat 9）后再采纳。
 
@@ -144,6 +145,18 @@
 | 采纳与修改情况 | 已按评语完成并实测：三端构建通过，后端单元测试 2 项 0 失败；主系统 8081 与隔离库 `campus_errand_round3_qa` 回归通过；JavaEE8 在临时 Tomcat 9.0.99（18080）以最终 WAR 实测 `/health`、登录跳转、钱包/管理页手续费、提现驳回、待接单取消退款、截止排序与 CSV 筛选导出；升级脚本在隔离库 `campus_errand_r3_upgrade_check` 演练通过；测试库与临时服务已清理。 |
 | 未采纳/注意事项 | 反馈路径 `TagCloud.vue`、`OrderServiceImpl.java`、`WalletController.java`、`HealthCheckServlet.java` 在仓库中不存在，均定位到实际文件修改（`EvaluationCenter.vue`、`TaskServiceImpl.accept`、新增 `WalletController`、`HealthServlet` + 新增 `HealthController`）；标签分页重置与自接单前置校验原本已实现，未虚构为“新功能”，而是补充注释/兜底约束与可复现测试证据；未把测试用 `JWT_SECRET` 或数据库口令写进仓库；旧 JWT 密钥曾出现在历史提交，已在文档要求作废轮换，未改写 Git 历史。测试脚本为临时目录脚本，未纳入仓库/CI。 |
 
+### 条目 A-09：收尾补充——自动化测试固化、CI 与本地库升级（2026-12-30）
+
+| 项目 | 内容 |
+| --- | --- |
+| 时间 | 2026-12-30 16:48 起 |
+| 工具 | DeepSeek Harness 编程助手（deepseek-flash） |
+| 目的 | 用户要求“帮我直接完整弄完”：把上一轮留下的未覆盖项落实到仓库与 CI，完成本地开发库升级与可复核证据 |
+| 用户提示要点 | “帮我直接完整弄完” |
+| AI 产出摘要 | ① 备份本地开发库 `campus_errand` 后执行 `db/upgrade_v3_withdrawal_fee.sql`：7→8 列（新增 `fee`）、`settlement.runner_id` 可空、6 张表不变、历史 3 条提现/4 条结算保留且历史手续费 0.00；② 新增 `scripts/verify_round3_api.py`（纯标准库）：健康、钱包、提现手续费/到账/驳回/通过、截止排序、自接单、待接单退款、评价标签筛选、并发接单压测；本地隔离库执行全部 PASS，压测 20 任务×5 并发=100 请求、20 成功、80 拒绝；③ 新增 `e2e/`（Playwright Test + API 造数助手）：提现手续费预览与评价标签云分页重置，本地 Edge 通道 2 项通过；④ 新增 `.github/workflows/ci.yml`：后端单测+API/压测、前端构建+Chromium UI 回归、JavaEE8 WAR + Docker Compose `/health` 与 `/auth/login` 运行态；首个 run `52716456732` 三作业全部 success；⑤ README、测试报告（2.7 节 RV3-14～17、策略与结论）、部署说明、项目总结、答辩提纲同步；⑥ 本地 CI 运行态验证后清理测试库/临时服务 |
+| 采纳与修改情况 | 已全部纳入仓库并提交（分支 `test/round3-automation`，PR #4）；CI 中将 API 回归/压测与 Docker 运行态作为阻塞门禁式步骤；未修改业务代码语义，仅新增测试、CI 与文档。 |
+| 未采纳/注意事项 | 本机没有 Docker 与 WSL，未在本地安装/运行 Docker，而是通过 GitHub Actions 的 Docker Compose 作业实际验证运行态并在文档中如实说明；未改写 Git 历史清理旧 JWT 密钥，只保留“必须作废轮换”的运维要求；未为扩大范围而实现真实支付、主系统登录限流等课程边界之外的特性；自动化覆盖仍为关键回归场景，不代表穷尽测试。 |
+
 ---
 
 ## 3. 未采纳的 AI 建议及理由汇总
@@ -171,4 +184,5 @@
 | 安全与接口配置 | `backend/src/main/resources/application.yml`（`${MYSQL_PASSWORD}`/`${JWT_SECRET}` 无默认值）、`application.yml.example`、`HealthController.java`、`WalletController.java` |
 | 实验报告与 AI 记录 | `实验报告/实验一…实验八.docx`（含实验四起 prompt 摘要、AI 输出、人工修改、运行验证记录与未采纳建议） |
 | 本轮测试 | `docs/测试/测试用例与测试报告.md`（构建、17 项接口冒烟、AC 覆盖矩阵、并发与 SQL 实测、第 3 轮 RV3-01～RV3-13 与 JUnit/界面/JavaEE8 运行态结果） |
+| 自动化回归与 CI | `scripts/verify_round3_api.py`、`e2e/`、`backend/src/test/java/com/campus/errand/service/impl/WithdrawalFeeTest.java`、`.github/workflows/ci.yml`；GitHub Actions run `52716456732`（三作业 success）；本地隔离库 `campus_errand_ci_local` 在验证后已删除 |
 | 课程要求核对 | `docs/需求/需求规格说明书.md`、`docs/设计/*`、`README.md`、本文件 |

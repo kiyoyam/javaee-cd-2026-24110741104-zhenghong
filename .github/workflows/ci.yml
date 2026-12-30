@@ -1,0 +1,266 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-api:
+    name: Backend unit tests + API regression + concurrency stress
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: campus_errand
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Initialize database schema
+        env:
+          MYSQL_PWD: ci_root_password
+        run: mysql -h 127.0.0.1 -P 3306 -uroot --default-character-set=utf8mb4 < db/campus_errand.sql
+
+      - name: Backend unit tests
+        working-directory: backend
+        env:
+          MYSQL_PASSWORD: ci_root_password
+          JWT_SECRET: ci-only-jwt-secret-please-change-0123456789abcdef
+        run: mvn -B test
+
+      - name: Start backend
+        working-directory: backend
+        env:
+          MYSQL_PASSWORD: ci_root_password
+          JWT_SECRET: ci-only-jwt-secret-please-change-0123456789abcdef
+        run: |
+          nohup mvn -B spring-boot:run > /tmp/backend.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend did not become healthy"
+          tail -n 120 /tmp/backend.log
+          exit 1
+
+      - name: API regression and concurrency stress
+        run: >-
+          python3 scripts/verify_round3_api.py
+          --base http://127.0.0.1:8080/api
+          --stress-tasks 20
+          --stress-workers 5
+
+      - name: Upload backend log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-log
+          path: /tmp/backend.log
+          if-no-files-found: ignore
+
+  ui-e2e:
+    name: Frontend build + Playwright UI regression
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: campus_errand
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Initialize database schema
+        env:
+          MYSQL_PWD: ci_root_password
+        run: mysql -h 127.0.0.1 -P 3306 -uroot --default-character-set=utf8mb4 < db/campus_errand.sql
+
+      - name: Start backend
+        working-directory: backend
+        env:
+          MYSQL_PASSWORD: ci_root_password
+          JWT_SECRET: ci-only-jwt-secret-please-change-0123456789abcdef
+        run: |
+          nohup mvn -B spring-boot:run > /tmp/backend.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend did not become healthy"
+          tail -n 120 /tmp/backend.log
+          exit 1
+
+      - name: Install frontend dependencies and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Start Vite dev server
+        working-directory: frontend
+        run: |
+          nohup npm run dev -- --host 127.0.0.1 > /tmp/vite.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS -o /dev/null http://127.0.0.1:5173/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "vite did not start"
+          tail -n 80 /tmp/vite.log
+          exit 1
+
+      - name: Install Playwright + browser
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run UI regression
+        working-directory: e2e
+        run: npm test
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+
+      - name: Upload backend/Vite logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-job-logs
+          path: |
+            /tmp/backend.log
+            /tmp/vite.log
+          if-no-files-found: ignore
+
+  javaee8-docker:
+    name: JavaEE8 WAR + Docker Compose runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build JavaEE8 WAR
+        working-directory: javaee8
+        run: mvn -B -DskipTests package
+
+      - name: Start Compose stack
+        working-directory: javaee8
+        env:
+          DB_PASSWORD: ci_root_password
+        run: docker compose up -d --build
+
+      - name: Wait for JavaEE8 health
+        run: |
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/health; then
+              echo
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "JavaEE8 health did not become UP"
+          exit 1
+
+      - name: Verify JavaEE8 runtime endpoints
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          expected = {
+              "status": "UP",
+              "components": {
+                  "db": {
+                      "status": "UP",
+                      "details": {
+                          "database": "MySQL",
+                          "validation": "Connection.isValid(2)",
+                      },
+                  }
+              },
+          }
+          health = json.loads(
+              urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=20).read()
+          )
+          assert health == expected, health
+          print("JavaEE8 Docker /health JSON OK")
+          PY
+          curl -fsS -o /dev/null http://127.0.0.1:8080/auth/login
+          echo "JavaEE8 Docker /auth/login OK"
+
+      - name: Compose logs
+        if: failure()
+        working-directory: javaee8
+        env:
+          DB_PASSWORD: ci_root_password
+        run: docker compose logs
+
+      - name: Stop Compose stack
+        if: always()
+        working-directory: javaee8
+        env:
+          DB_PASSWORD: ci_root_password
+        run: docker compose down -v
