@@ -1,0 +1,50 @@
+# 环境变量示例配置：不要把真实口令、JWT 密钥写入仓库。
+# Java 8 目标 / Spring Boot 2.7.18；JWT 签名使用 HS256。
+#
+# 启动前必须设置：
+#   MYSQL_PASSWORD   数据库口令，无默认值
+#   JWT_SECRET       JWT 签名密钥，无默认值；建议使用至少 32 个随机字符（如 openssl rand -base64 48）
+#
+# Windows PowerShell 示例：
+#   $env:MYSQL_PASSWORD = '你的数据库口令'
+#   $env:JWT_SECRET = '至少32位随机密钥'
+#   mvn spring-boot:run
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: errand-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/campus_errand?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: ${MYSQL_PASSWORD}
+  jackson:
+    time-zone: GMT+8
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+
+jwt:
+  # 必填；不能提交真实值，生产/演示环境由运行环境注入
+  secret: ${JWT_SECRET}
+  expire-hours: 24
+
+logging:
+  level:
+    com.campus.errand: info
