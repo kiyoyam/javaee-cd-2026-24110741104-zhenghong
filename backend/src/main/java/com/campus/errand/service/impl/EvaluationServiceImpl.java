@@ -154,20 +154,29 @@ public class EvaluationServiceImpl implements EvaluationService {
     }
 
     @Override
-    public PageResult<EvaluationVO> received(Long userId, Integer page, Integer size) {
+    public PageResult<EvaluationVO> received(Long userId, Integer page, Integer size, String tag) {
         Page<Evaluation> p = new Page<>(page == null ? 1 : page, size == null ? 10 : size);
-        evaluationMapper.selectPage(p, new LambdaQueryWrapper<Evaluation>()
-                .eq(Evaluation::getEvaluateeId, userId)
-                .orderByDesc(Evaluation::getCreateTime));
+        LambdaQueryWrapper<Evaluation> qw = new LambdaQueryWrapper<Evaluation>()
+                .eq(Evaluation::getEvaluateeId, userId);
+        if (StringUtils.hasText(tag)) {
+            // 参数化精确匹配逗号分隔标签，避免 LIKE 子串误命中
+            qw.apply("FIND_IN_SET({0}, tags) > 0", tag.trim());
+        }
+        qw.orderByDesc(Evaluation::getCreateTime);
+        evaluationMapper.selectPage(p, qw);
         return new PageResult<>(p.getTotal(), toVOs(p.getRecords(), userId));
     }
 
     @Override
-    public PageResult<EvaluationVO> sent(Long userId, Integer page, Integer size) {
+    public PageResult<EvaluationVO> sent(Long userId, Integer page, Integer size, String tag) {
         Page<Evaluation> p = new Page<>(page == null ? 1 : page, size == null ? 10 : size);
-        evaluationMapper.selectPage(p, new LambdaQueryWrapper<Evaluation>()
-                .eq(Evaluation::getEvaluatorId, userId)
-                .orderByDesc(Evaluation::getCreateTime));
+        LambdaQueryWrapper<Evaluation> qw = new LambdaQueryWrapper<Evaluation>()
+                .eq(Evaluation::getEvaluatorId, userId);
+        if (StringUtils.hasText(tag)) {
+            qw.apply("FIND_IN_SET({0}, tags) > 0", tag.trim());
+        }
+        qw.orderByDesc(Evaluation::getCreateTime);
+        evaluationMapper.selectPage(p, qw);
         return new PageResult<>(p.getTotal(), toVOs(p.getRecords(), userId));
     }
 

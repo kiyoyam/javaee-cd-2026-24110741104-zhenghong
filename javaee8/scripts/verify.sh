@@ -7,6 +7,7 @@ for i in $(seq 1 30); do
   sleep 2
 done
 cat /tmp/health.json
-grep -q '"db":"UP"' /tmp/health.json
+grep -q '"status":"UP"' /tmp/health.json
+grep -q '"components":{"db":{"status":"UP"' /tmp/health.json
 curl -fsS -o /dev/null "$BASE/auth/login"
 echo "[OK] health + login page pass"

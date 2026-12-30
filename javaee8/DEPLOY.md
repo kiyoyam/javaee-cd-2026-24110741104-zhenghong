@@ -55,7 +55,7 @@ docker compose ps      # 等待 errand-mysql 变为 healthy
 ## 6. 验证
 
 - 登录页：`http://<服务器IP>:8080/auth/login`
-- 健康检查：`http://<服务器IP>:8080/health`，期望 `{"status":"UP","db":"UP"}`
+- 健康检查：`http://<服务器IP>:8080/health`，返回 Spring Boot Actuator 风格结构：`{"status":"UP","components":{"db":{"status":"UP","details":{"database":"MySQL","validation":"Connection.isValid(2)"}}}}`
 - 演示链路：stu001 发布任务 → runner001 接单 → 开始配送 → 标记送达 → stu001 确认完成 → 互评
 
 一键验证：`bash scripts/verify.sh http://127.0.0.1:8080`

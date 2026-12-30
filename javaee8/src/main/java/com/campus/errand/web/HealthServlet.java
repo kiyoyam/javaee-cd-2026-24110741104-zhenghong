@@ -9,7 +9,11 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.Connection;
 
-/** 应用存活 + 数据库连通性双检查。 */
+/**
+ * 应用存活 + 数据库连通性双检查。
+ * 返回结构与 Spring Boot Actuator Health 端点风格保持一致：
+ * {"status":"UP","components":{"db":{"status":"UP","details":{...}}}}。
+ */
 @WebServlet("/health")
 public class HealthServlet extends HttpServlet {
 
@@ -22,8 +26,13 @@ public class HealthServlet extends HttpServlet {
         } catch (Exception e) {
             log("健康检查：数据库不可用", e);
         }
-        resp.setStatus(dbUp ? 200 : 503);
         String status = dbUp ? "UP" : "DOWN";
-        resp.getWriter().write("{\"status\":\"" + status + "\",\"db\":\"" + status + "\"}");
+        resp.setStatus(dbUp ? HttpServletResponse.SC_OK : HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        String body = "{\"status\":\"" + status + "\","
+                + "\"components\":{"
+                + "\"db\":{\"status\":\"" + status + "\","
+                + "\"details\":{\"database\":\"MySQL\",\"validation\":\"Connection.isValid(2)\"}}"
+                + "}}";
+        resp.getWriter().write(body);
     }
 }

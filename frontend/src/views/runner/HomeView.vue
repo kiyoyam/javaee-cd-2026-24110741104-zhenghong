@@ -52,6 +52,23 @@
       </el-col>
     </el-row>
 
+    <!-- 今日接单：数据来自真实接口 GET /tasks/overview 的 todayCount，不使用静态 mock -->
+    <el-card shadow="never" class="today-card">
+      <template #header>
+        <div class="panel-head">
+          <span>今日接单</span>
+          <el-button link type="primary" @click="$router.push('/my/accepted')">查看我的接单 →</el-button>
+        </div>
+      </template>
+      <div v-if="overview.todayCount > 0" class="today-content">
+        <div class="today-count">{{ overview.todayCount }}</div>
+        <div class="today-desc">今日已接单，请及时开始配送并在送达后标记完成</div>
+      </div>
+      <el-empty v-else description="今日暂无接单记录，去任务广场接一单吧" :image-size="60">
+        <el-button type="primary" size="small" @click="$router.push('/tasks')">去接单</el-button>
+      </el-empty>
+    </el-card>
+
     <el-row :gutter="16">
       <!-- 进行中的接单 -->
       <el-col :xs="24" :md="15">
@@ -142,9 +159,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { myOrders, queryTasks, startTask, finishTask, taskOverview } from '../api/task'
-import { pendingEvaluations } from '../api/evaluation'
-import { useUserStore } from '../store/user'
+import { myOrders, queryTasks, startTask, finishTask, taskOverview } from '../../api/task'
+import { pendingEvaluations } from '../../api/evaluation'
+import { useUserStore } from '../../store/user'
 import {
   categoryIcon,
   categoryLabel,
@@ -154,7 +171,7 @@ import {
   statusLabel,
   statusStep,
   statusType
-} from '../utils/status'
+} from '../../utils/status'
 
 const store = useUserStore()
 const router = useRouter()
@@ -162,6 +179,9 @@ const loading = ref(false)
 const activeOrders = ref([])
 const recommend = ref([])
 const pendingEval = ref(0)
+// 数据来源均为真实接口，无静态 mock：
+// todayCount/activeCount/completedCount/income 来自 GET /tasks/overview（后端按数据库当日数据统计）
+// activeOrders 来自 GET /orders?status=ACTIVE；recommend 来自 GET /tasks?status=PENDING&sort=reward
 const overview = reactive({
   activeCount: 0,
   completedCount: 0,
@@ -277,6 +297,24 @@ onMounted(load)
 }
 .stats {
   margin-bottom: 16px;
+}
+.today-card {
+  margin-bottom: 16px;
+}
+.today-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.today-count {
+  font-size: 36px;
+  font-weight: 800;
+  color: #409eff;
+  line-height: 1;
+}
+.today-desc {
+  color: #606266;
+  font-size: 14px;
 }
 .eval-alert {
   margin-bottom: 16px;

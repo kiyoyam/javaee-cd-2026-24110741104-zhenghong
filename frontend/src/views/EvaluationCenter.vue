@@ -25,10 +25,18 @@
       </el-col>
       <el-col :xs="24" :md="8">
         <el-card shadow="never" class="tag-card">
-          <div class="card-title">大家怎么形容你</div>
+          <div class="card-title">大家怎么形容你 <span class="card-tip">点击标签筛选我收到的评价</span></div>
           <div v-if="!summary.tags.length" class="empty-tip">还没有评价标签</div>
           <div class="tag-cloud">
-            <el-tag v-for="t in summary.tags" :key="t.name" type="warning" effect="plain" size="small">
+            <el-tag
+              v-for="t in summary.tags"
+              :key="t.name"
+              type="warning"
+              :effect="activeTag === t.name ? 'dark' : 'plain'"
+              size="small"
+              class="tag-clickable"
+              @click="filterByTag(t.name, true)"
+            >
               {{ t.name }} {{ t.count }}
             </el-tag>
           </div>
@@ -53,6 +61,12 @@
         <el-tab-pane label="我收到的" name="received" />
         <el-tab-pane label="我发出的" name="sent" />
       </el-tabs>
+
+      <div v-if="tab !== 'pending' && activeTag" class="filter-bar">
+        <span>当前筛选标签：</span>
+        <el-tag type="warning" effect="dark" closable @close="clearTagFilter">{{ activeTag }}</el-tag>
+        <el-button link type="primary" @click="clearTagFilter">清除筛选</el-button>
+      </div>
 
       <!-- 待评价 -->
       <div v-if="tab === 'pending'" v-loading="loading">
@@ -80,7 +94,7 @@
 
       <!-- 我收到的 / 我发出的 -->
       <div v-else v-loading="loading">
-        <el-empty v-if="!recordList.length" :description="tab === 'received' ? '还没有收到评价' : '你还没有评价过别人'" />
+        <el-empty v-if="!recordList.length" :description="recordEmptyText" />
         <div v-for="e in recordList" :key="e.id" class="rec-item">
           <div class="rec-head">
             <el-rate :model-value="e.rating" disabled size="small" />
@@ -88,7 +102,14 @@
             <span class="rec-time">{{ e.createTime }}</span>
           </div>
           <div class="rec-tags" v-if="e.tags && e.tags.length">
-            <el-tag v-for="t in e.tags" :key="t" size="small" effect="plain">{{ t }}</el-tag>
+            <el-tag
+              v-for="t in e.tags"
+              :key="t"
+              size="small"
+              :effect="activeTag === t ? 'dark' : 'plain'"
+              class="tag-clickable"
+              @click="filterByTag(t)"
+            >{{ t }}</el-tag>
           </div>
           <div class="rec-content">{{ e.content || '（未填写文字评价）' }}</div>
           <div class="rec-foot">
@@ -137,12 +158,20 @@ const recordTotal = ref(0)
 const summary = reactive({ totalCount: 0, avgRating: 0, speedAvg: 0, serviceAvg: 0, qualityAvg: 0, goodRate: 0, tags: [] })
 const dialogVisible = ref(false)
 const current = reactive({ taskId: null, counterpartName: '', role: 'PUBLISHER' })
+const activeTag = ref('')
 
 const dims = computed(() => [
   { label: '配送速度', value: Number(summary.speedAvg || 0) },
   { label: '服务态度', value: Number(summary.serviceAvg || 0) },
   { label: '完成质量', value: Number(summary.qualityAvg || 0) }
 ])
+
+const recordEmptyText = computed(() => {
+  if (tab.value === 'received') {
+    return activeTag.value ? `没有包含标签“${activeTag.value}”的收到评价` : '还没有收到评价'
+  }
+  return activeTag.value ? `没有包含标签“${activeTag.value}”的发出评价` : '你还没有评价过别人'
+})
 
 async function loadSummary() {
   Object.assign(summary, await myEvaluationSummary())
@@ -165,7 +194,9 @@ async function loadRecords(p = 1) {
   try {
     page.value = p
     const api = tab.value === 'received' ? receivedEvaluations : sentEvaluations
-    const data = await api({ page: p, size: pageSize })
+    const params = { page: p, size: pageSize }
+    if (activeTag.value) params.tag = activeTag.value
+    const data = await api(params)
     recordList.value = data.records || []
     recordTotal.value = data.total || 0
   } finally {
@@ -175,8 +206,28 @@ async function loadRecords(p = 1) {
 
 function onTabChange(name) {
   page.value = 1
+  activeTag.value = ''
   if (name === 'pending') loadPending(1)
   else loadRecords(1)
+}
+
+/** 点击标签筛选评价：标签云指向“我收到的”，评价内标签在当前页签内筛选 */
+function filterByTag(tag, fromCloud = false) {
+  if (!tag) return
+  activeTag.value = tag
+  if (fromCloud) {
+    tab.value = 'received'
+  } else if (tab.value !== 'received' && tab.value !== 'sent') {
+    tab.value = 'received'
+  }
+  page.value = 1
+  loadRecords(1)
+}
+
+function clearTagFilter() {
+  activeTag.value = ''
+  page.value = 1
+  if (tab.value === 'received' || tab.value === 'sent') loadRecords(1)
 }
 
 function openDialog(p) {
@@ -263,6 +314,26 @@ onMounted(async () => {
 .empty-tip {
   font-size: 12px;
   color: #c0c4cc;
+}
+.card-tip {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #c0c4cc;
+}
+.tag-clickable {
+  cursor: pointer;
+  user-select: none;
+}
+.tag-clickable:hover {
+  opacity: 0.82;
+}
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #606266;
 }
 .panel-head {
   display: flex;

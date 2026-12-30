@@ -6,7 +6,7 @@
 | 学生 | 郑红（24110741104） |
 | 仓库 | `javaee-cd-2026-24110741104-zhenghong`（原 `kiyoyam/IdeaProjects`） |
 | 维护起始 | 2026-11-03 |
-| 最近更新 | 2026-12-29 |
+| 最近更新 | 2026-12-30 |
 
 > 说明：本日志依据真实对话与仓库提交记录整理，如实记录 AI 参与的环节、提示要点、产出与采纳/修改情况。基础项目的最初提交（`e675450`，2026-11-03 18:29）早于本记录的 AI 协作会话，其原始生成方式未在本日志中臆测；与课程实验相关的 AI 使用另见 `实验报告/` 内各实验报告（实验一至三声明未使用 AI，实验四起逐项记录）。本日志不伪造提交时间、测试结果或教师评语。
 
@@ -20,6 +20,7 @@
 | 2026-12-01（依据仓库提交记录与实验报告整理） | IDEA 内 AI 编程助手 / AI 辅助排查（实验四起使用；实验一至三未使用） | `javaee8` 模块与实验报告、登录限流、CSV 导出、评价标签云、加急/倒计时、今日接单、管理后台任务状态筛选、数据库口令环境变量化；具体 prompt 摘要见 `实验报告/` |
 | 2026-12-28 | DeepSeek Harness 编程助手 | 读取课程文件、规范仓库命名与结构、编写需求/设计/测试/部署文档与 AI_LOG、构建回归测试、GitHub 改名推送、课程平台提交 |
 | 2026-12-29 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 1 次评语整改：纯索引、Mermaid 语法修复、评价口径统一、SQL 实测与结构导出、测试 AC 覆盖矩阵与并发实测、AI_LOG 时段补核 |
+| 2026-12-30 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 2 次评语整改：补全术语表与 JavaEE8 分层图、README 技术栈纯文本、拆分认证 Servlet、工作台真实接口与空状态、评价标签筛选、健康检查 Actuator 风格、升级脚本实测与测试补强 |
 
 **AI 使用原则**：AI 产出均需人工可解释、可复现验证；不伪造运行结果与提交时序；涉及依赖版本与安全配置的建议先核对项目基线（Spring Boot 2.7.18/javax、JavaEE 8/Tomcat 9）后再采纳。
 
@@ -47,7 +48,7 @@
 | 工具 | DeepSeek Harness（deepseek-flash） |
 | 目的 | 优化界面与内容，解决“接单后可直接查看接单”的体验问题 |
 | 用户提示要点 | “帮我对该项目进行优化，丰富多样内容，接单后可在目录直接查看接单，可参考各类接单跑腿APP进行构造” |
-| AI 产出摘要 | 提交 `b595c1c`（17 files, +1128/-99）：新增 `/tasks/overview` 统计接口；任务广场支持 `latest/reward/deadline` 排序、加急标记、倒计时与快捷筛选；新增工作台 `Workbench.vue`（数据卡片 + 进行中订单 + 推荐任务）；重写 `MyAccepted.vue`（状态分组、进度条、倒计时、发布者/接单时间）；`Layout.vue` 菜单角标随路由刷新；接单成功后弹窗引导查看我的接单；`TaskDetail.vue` 五段式时间线、接单时间与评分。后端编译、前端构建、接口链路与无头浏览器截图验证通过。 |
+| AI 产出摘要 | 提交 `b595c1c`（17 files, +1128/-99）：新增 `/tasks/overview` 统计接口；任务广场支持 `latest/reward/deadline` 排序、加急标记、倒计时与快捷筛选；新增工作台（`Workbench.vue`，2026-12-30 迁至 `views/runner/HomeView.vue`）（数据卡片 + 进行中订单 + 推荐任务）；重写 `MyAccepted.vue`（状态分组、进度条、倒计时、发布者/接单时间）；`Layout.vue` 菜单角标随路由刷新；接单成功后弹窗引导查看我的接单；`TaskDetail.vue` 五段式时间线、接单时间与评分。后端编译、前端构建、接口链路与无头浏览器截图验证通过。 |
 | 采纳与修改情况 | 已采纳并推送；实测后修复统计卡片 `xs` 断点导致竖排（改 `span`）。未改数据库结构，避免引入迁移。 |
 | 未采纳/注意事项 | 未采纳“接单后直接跳离广场不留选择”的强制跳转，改为弹窗让用户选择“查看我的接单/继续逛广场”。 |
 
@@ -118,6 +119,18 @@
 | 采纳与修改情况 | 已按评语修改文档与测试材料并复验；未改动业务代码与开发数据库；临时隔离库与临时脚本已清理。 |
 | 未采纳/注意事项 | 未伪造 12 月 2–27 日的 AI 记录；未为回应“缺 withdrawal 表”而重复添加一张已存在的表，而是通过实际执行 SQL + 导出结构 + 文档核对记录澄清并存证；未升级框架/数据库版本。 |
 
+### 条目 A-07：教师第 2 次反馈整改与回归验证（2026-12-30）
+
+| 项目 | 内容 |
+| --- | --- |
+| 时间 | 2026-12-30 10:04 起 |
+| 工具 | DeepSeek Harness 编程助手（deepseek-flash） |
+| 目的 | 按课程平台第 2 版持续迭代评语（快照 `a5bc2d1`）逐条整改并再次提交版本更新提醒 |
+| 用户提示要点 | 提供第 2 次评语截图：“严格按照图片中的评语完善修改和优化”——补全需求第 2 章术语表与 JavaEE8 1.2 分层图；核对 `upgrade_v2_evaluation.sql` 与数据库文档；README 技术栈改纯文本；拆分 JavaEE8 `AuthServlet` 并在 web.xml 配置路由；提交信息/PR 描述规范化；工作台“今日接单”真实接口与空状态；评价中心标签筛选；补测试覆盖；检查健康检查格式 |
+| AI 产出摘要 | ① `docs/需求/需求规格说明书.md` 第 2 章补全术语表与状态枚举约定，FR-11 增加标签云点击筛选，AC-06 同步；② `docs/设计/架构设计说明书.md` 1.2 分层图补全认证 Servlet 拆分、Filter、Listener、Service、DAO、JDBC、JSP 回路，Mermaid v11 解析 4/4 通过；③ `README.md` 技术栈改为纯文本分项，并补充标签筛选与工作台真实数据说明；④ 实查 `upgrade_v2_evaluation.sql` 只 ALTER evaluation 增 5 列、不建 `evaluation_tag` 表，脚本注释与 `db/` 副本同步，数据库设计说明书新增第 8 节隔离库升级实测（7→12 列、仍 6 表、无 evaluation_tag）；⑤ 删除 `AuthServlet`，新增 `AuthLoginServlet`/`AuthRegisterServlet`/`UserInfoServlet`/`AuthRechargeServlet` 并在 `WEB-INF/web.xml` 配置路由（4 servlet / 5 mapping）；⑥ 工作台实现迁至 `frontend/src/views/runner/HomeView.vue`，真实 `/tasks/overview` 数据 + “今日接单”空状态；⑦ 主后端 `/evaluations/received`、`/sent` 增加 `tag` 精确筛选，前端与 JavaEE8 评价中心均可点击标签筛选并显示空状态；⑧ `HealthServlet` 改为 Actuator 风格 `status + components.db` JSON（DOWN 时 503），同步 verify.sh/DEPLOY/接口文档；⑨ 测试报告新增第 2 次反馈回归 RV2-01～RV2-08、TC-21～TC-24 与缺陷记录；⑩ 本轮走分支 `fix/review-round2` + PR #2，并补 PR 描述的影响范围/SQL 验证步骤 |
+| 采纳与修改情况 | 已按评语完成并实测；未改动开发数据库；隔离测试库 `campus_errand_round2_check`、`campus_errand_upgrade_check` 已删除；临时校验文件已清理。 |
+| 未采纳/注意事项 | 反馈路径 `javaee8/.../servlet/AuthServlet.java` 实际不存在（真实在 `web/` 包），按实际结构拆分；`evaluation_tag` 表实际不存在，不伪造新增表而是注明不影响现有标签字段并在脚本头部写明不建表；本机无 Tomcat 9，健康检查/拆分路由运行态未实测，仅完成 Maven 打包、web.xml 解析与代码核对，测试报告已如实标注。 |
+
 ---
 
 ## 3. 未采纳的 AI 建议及理由汇总
@@ -139,7 +152,7 @@
 | 内容 | 证据 |
 | --- | --- |
 | 提交历史 | `git log --oneline`（`e675450`…`5fab2e2` 及本次文档提交） |
-| 工作台/评价代码 | `frontend/src/views/Workbench.vue`、`MyAccepted.vue`、`EvaluationCenter.vue`、`components/RateDialog.vue`；`backend/src/main/java/com/campus/errand/vo/TaskOverviewVO.java`、`EvaluationController.java` 等 |
+| 工作台/评价代码 | `frontend/src/views/runner/HomeView.vue`（原 `Workbench.vue`，2026-12-30 迁移）、`MyAccepted.vue`、`EvaluationCenter.vue`、`components/RateDialog.vue`；`backend/src/main/java/com/campus/errand/vo/TaskOverviewVO.java`、`EvaluationController.java` 等 |
 | 数据库升级 | `backend/sql/upgrade_v2_evaluation.sql`、`db/upgrade_v2_evaluation.sql` |
 | 数据库实测结构 | `docs/设计/数据库实际结构导出.sql`、`docs/设计/数据库设计说明书.md` 第 7 节 |
 | 实验报告与 AI 记录 | `实验报告/实验一…实验八.docx`（含实验四起 prompt 摘要、AI 输出、人工修改、运行验证记录与未采纳建议） |

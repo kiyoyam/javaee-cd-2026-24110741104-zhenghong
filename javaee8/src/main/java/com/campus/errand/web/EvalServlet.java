@@ -36,12 +36,16 @@ public class EvalServlet extends HttpServlet {
                 req.getRequestDispatcher("/WEB-INF/views/eval-form.jsp").forward(req, resp);
                 return;
             }
-            List<Evaluation> received = evaluationService.received(user.getId());
+            String activeTag = WebUtil.str(req, "tag").trim();
+            List<Evaluation> allReceived = evaluationService.received(user.getId());
+            List<Evaluation> received = evaluationService.filterByTag(allReceived, activeTag);
             req.setAttribute("pending", evaluationService.pending(user.getId()));
+            req.setAttribute("allReceived", allReceived);
             req.setAttribute("received", received);
             req.setAttribute("sent", evaluationService.sent(user.getId()));
-            req.setAttribute("average", evaluationService.average(received));
-            req.setAttribute("tagStats", evaluationService.tagStats(received));
+            req.setAttribute("average", evaluationService.average(allReceived));
+            req.setAttribute("tagStats", evaluationService.tagStats(allReceived));
+            req.setAttribute("activeTag", activeTag);
             req.getRequestDispatcher("/WEB-INF/views/eval-center.jsp").forward(req, resp);
         } catch (Exception e) {
             throw new ServletException(e);

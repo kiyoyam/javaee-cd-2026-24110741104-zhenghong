@@ -52,18 +52,20 @@ public class EvaluationController {
         return Result.ok(evaluationService.pending(UserContext.userId(), page, size));
     }
 
-    @Operation(summary = "我收到的评价")
+    @Operation(summary = "我收到的评价（支持按标签筛选）")
     @GetMapping("/received")
     public Result<PageResult<EvaluationVO>> received(@RequestParam(defaultValue = "1") Integer page,
-                                                     @RequestParam(defaultValue = "10") Integer size) {
-        return Result.ok(evaluationService.received(UserContext.userId(), page, size));
+                                                     @RequestParam(defaultValue = "10") Integer size,
+                                                     @RequestParam(required = false) String tag) {
+        return Result.ok(evaluationService.received(UserContext.userId(), page, size, tag));
     }
 
-    @Operation(summary = "我发出的评价")
+    @Operation(summary = "我发出的评价（支持按标签筛选）")
     @GetMapping("/sent")
     public Result<PageResult<EvaluationVO>> sent(@RequestParam(defaultValue = "1") Integer page,
-                                                 @RequestParam(defaultValue = "10") Integer size) {
-        return Result.ok(evaluationService.sent(UserContext.userId(), page, size));
+                                                 @RequestParam(defaultValue = "10") Integer size,
+                                                 @RequestParam(required = false) String tag) {
+        return Result.ok(evaluationService.sent(UserContext.userId(), page, size, tag));
     }
 
     @Operation(summary = "我的评价汇总")
