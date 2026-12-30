@@ -30,7 +30,13 @@
         </select>
         <button class="btn primary" type="submit">查询</button>
         <a class="btn" href="${pageContext.request.contextPath}/task/publish">发布任务</a>
-        <a class="btn" href="${pageContext.request.contextPath}/export/tasks.csv">导出 CSV</a>
+        <c:url var="exportUrl" value="/export/tasks.csv">
+            <c:param name="keyword" value="${param.keyword}"/>
+            <c:param name="category" value="${param.category}"/>
+            <c:param name="status" value="${param.status}"/>
+            <c:param name="sort" value="${param.sort}"/>
+        </c:url>
+        <a class="btn" href="${exportUrl}" title="沿用当前筛选与排序条件，最多导出 500 条">导出 CSV</a>
     </form>
     <p class="muted">共 ${total} 条任务</p>
     <div class="cards">
