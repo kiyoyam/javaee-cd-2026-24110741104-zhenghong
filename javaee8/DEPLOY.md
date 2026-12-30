@@ -15,6 +15,14 @@ mysql --default-character-set=utf8mb4 -uroot -p < sql/init.sql
 
 脚本只建库建表；演示账号 admin / stu001 / runner001（密码 123456）由应用首次启动时写入。
 
+已有旧库（2026-12-30 第 3 轮之前）还需执行一次主系统提供的增量脚本（不新建表）：
+
+```bash
+mysql --default-character-set=utf8mb4 -uroot -p campus_errand < ../db/upgrade_v3_withdrawal_fee.sql
+```
+
+该脚本新增 `withdrawal.fee`（提现手续费 1%、最低 1 元，内扣）并令 `settlement.runner_id` 可空，支持待接单状态取消退款。新建库无需执行。
+
 ## 3. 构建
 
 ```bash

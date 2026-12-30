@@ -21,6 +21,7 @@
 | 2026-12-28 | DeepSeek Harness 编程助手 | 读取课程文件、规范仓库命名与结构、编写需求/设计/测试/部署文档与 AI_LOG、构建回归测试、GitHub 改名推送、课程平台提交 |
 | 2026-12-29 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 1 次评语整改：纯索引、Mermaid 语法修复、评价口径统一、SQL 实测与结构导出、测试 AC 覆盖矩阵与并发实测、AI_LOG 时段补核 |
 | 2026-12-30 | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 2 次评语整改：补全术语表与 JavaEE8 分层图、README 技术栈纯文本、拆分认证 Servlet、工作台真实接口与空状态、评价标签筛选、健康检查 Actuator 风格、升级脚本实测与测试补强 |
+| 2026-12-30（第 3 次评语） | DeepSeek Harness 编程助手（deepseek-flash） | 按教师第 3 次评语整改：提现手续费规则与落库、截止排序仅开放任务、健康检查/钱包接口统一、JWT 密钥环境变量化、配置样例、标签筛选分页与自接单验证、测试补强；另修复待接单取消退款与 CSV 筛选导出 |
 
 **AI 使用原则**：AI 产出均需人工可解释、可复现验证；不伪造运行结果与提交时序；涉及依赖版本与安全配置的建议先核对项目基线（Spring Boot 2.7.18/javax、JavaEE 8/Tomcat 9）后再采纳。
 
@@ -131,6 +132,18 @@
 | 采纳与修改情况 | 已按评语完成并实测；未改动开发数据库；隔离测试库 `campus_errand_round2_check`、`campus_errand_upgrade_check` 已删除；临时校验文件已清理。 |
 | 未采纳/注意事项 | 反馈路径 `javaee8/.../servlet/AuthServlet.java` 实际不存在（真实在 `web/` 包），按实际结构拆分；`evaluation_tag` 表实际不存在，不伪造新增表而是注明不影响现有标签字段并在脚本头部写明不建表；本机无 Tomcat 9，健康检查/拆分路由运行态未实测，仅完成 Maven 打包、web.xml 解析与代码核对，测试报告已如实标注。 |
 
+### 条目 A-08：教师第 3 次反馈整改与回归验证（2026-12-30）
+
+| 项目 | 内容 |
+| --- | --- |
+| 时间 | 2026-12-30 16:00 起 |
+| 工具 | DeepSeek Harness 编程助手（deepseek-flash） |
+| 目的 | 按课程平台第 3 版持续迭代评语（截图）逐条整改，补齐项目严谨性并再次提交版本更新提醒 |
+| 用户提示要点 | “根据图片中内容进行修改完善，严格按照图片内评语指出的问题修改，确保整体完善度，以及项目的严谨”；评语涉及提现手续费、标签云点击后重置分页、截止排序混入取消任务、健康检查与钱包接口统一、发布者自接单校验、JWT 密钥硬编码、标签筛选测试与配置示例 |
+| AI 产出摘要 | ① 加主/JavaEE8 提现手续费规则 `max(1.00, round(amount×1%,2))` 内扣、`actualAmount=amount−fee`、驳回全额退回，`withdrawal.fee` 落库并同步前端与 JSP；② `sort=deadline` 无状态筛选时仅返回 PENDING，显式状态优先，两端同步；③ 新增主系统 `HealthController`（`/api/health`）与 `WalletController`（`/wallet`、`availableBalance`），与 JavaEE8 `/health` 同构，旧钱包路径兼容；④ `jwt.secret` 改为 `${JWT_SECRET}` 无默认值，新增 `application.yml.example` 占位示例，文档同步并提示轮换历史密钥；⑤ `TaskServiceImpl.accept` 条件更新增加发布者自接兜底；⑥ 标签筛选前端原本已重置页码，补充注释并用 Playwright-core + Edge 实测第 2 页点击标签后回到第 1 页；⑦ 新增 `WithdrawalFeeTest`（JUnit 5，2 项）；⑧ 回归中修复 `settlement.runner_id` 待接单退款为空导致 500 的问题（全量脚本、导出、JavaEE8 `Long` 与 DAO、v3 升级脚本）；⑨ 修复 JavaEE8 CSV 导出忽略当前筛选/排序的问题；⑩ 测试报告新增 RV3-01～RV3-13、TC-25～TC-34、AC-09/AC-10 与缺陷 D-09～D-15，同步需求/设计/部署/总结/评审记录 |
+| 采纳与修改情况 | 已按评语完成并实测：三端构建通过，后端单元测试 2 项 0 失败；主系统 8081 与隔离库 `campus_errand_round3_qa` 回归通过；JavaEE8 在临时 Tomcat 9.0.99（18080）以最终 WAR 实测 `/health`、登录跳转、钱包/管理页手续费、提现驳回、待接单取消退款、截止排序与 CSV 筛选导出；升级脚本在隔离库 `campus_errand_r3_upgrade_check` 演练通过；测试库与临时服务已清理。 |
+| 未采纳/注意事项 | 反馈路径 `TagCloud.vue`、`OrderServiceImpl.java`、`WalletController.java`、`HealthCheckServlet.java` 在仓库中不存在，均定位到实际文件修改（`EvaluationCenter.vue`、`TaskServiceImpl.accept`、新增 `WalletController`、`HealthServlet` + 新增 `HealthController`）；标签分页重置与自接单前置校验原本已实现，未虚构为“新功能”，而是补充注释/兜底约束与可复现测试证据；未把测试用 `JWT_SECRET` 或数据库口令写进仓库；旧 JWT 密钥曾出现在历史提交，已在文档要求作废轮换，未改写 Git 历史。测试脚本为临时目录脚本，未纳入仓库/CI。 |
+
 ---
 
 ## 3. 未采纳的 AI 建议及理由汇总
@@ -153,8 +166,9 @@
 | --- | --- |
 | 提交历史 | `git log --oneline`（`e675450`…`5fab2e2` 及本次文档提交） |
 | 工作台/评价代码 | `frontend/src/views/runner/HomeView.vue`（原 `Workbench.vue`，2026-12-30 迁移）、`MyAccepted.vue`、`EvaluationCenter.vue`、`components/RateDialog.vue`；`backend/src/main/java/com/campus/errand/vo/TaskOverviewVO.java`、`EvaluationController.java` 等 |
-| 数据库升级 | `backend/sql/upgrade_v2_evaluation.sql`、`db/upgrade_v2_evaluation.sql` |
-| 数据库实测结构 | `docs/设计/数据库实际结构导出.sql`、`docs/设计/数据库设计说明书.md` 第 7 节 |
+| 数据库升级 | `backend/sql/upgrade_v2_evaluation.sql`、`db/upgrade_v2_evaluation.sql`、`backend/sql/upgrade_v3_withdrawal_fee.sql`、`db/upgrade_v3_withdrawal_fee.sql` |
+| 数据库实测结构 | `docs/设计/数据库实际结构导出.sql`、`docs/设计/数据库设计说明书.md` 第 7～9 节 |
+| 安全与接口配置 | `backend/src/main/resources/application.yml`（`${MYSQL_PASSWORD}`/`${JWT_SECRET}` 无默认值）、`application.yml.example`、`HealthController.java`、`WalletController.java` |
 | 实验报告与 AI 记录 | `实验报告/实验一…实验八.docx`（含实验四起 prompt 摘要、AI 输出、人工修改、运行验证记录与未采纳建议） |
-| 本轮测试 | `docs/测试/测试用例与测试报告.md`（构建、17 项接口冒烟、AC 覆盖矩阵、并发与 SQL 实测） |
+| 本轮测试 | `docs/测试/测试用例与测试报告.md`（构建、17 项接口冒烟、AC 覆盖矩阵、并发与 SQL 实测、第 3 轮 RV3-01～RV3-13 与 JUnit/界面/JavaEE8 运行态结果） |
 | 课程要求核对 | `docs/需求/需求规格说明书.md`、`docs/设计/*`、`README.md`、本文件 |
