@@ -55,10 +55,14 @@ $CATALINA_HOME/bin/startup.sh
 方式二：Docker Compose
 
 ```bash
+# 需先构建 WAR（Dockerfile 会 COPY target/campus-errand.war）
+mvn clean package -DskipTests
 export DB_PASSWORD=你的口令
 docker compose up -d --build
 docker compose ps      # 等待 errand-mysql 变为 healthy
 ```
+
+GitHub Actions 的 `javaee8-docker` 作业会实际执行上述 Compose 启动，并请求 `/health` 与 `/auth/login` 验证运行态；停止并清理数据卷可执行 `docker compose down -v`。
 
 ## 6. 验证
 

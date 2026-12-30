@@ -254,6 +254,8 @@ jobs:
       - name: Compose logs
         if: failure()
         working-directory: javaee8
+        env:
+          DB_PASSWORD: ci_root_password
         run: docker compose logs
 
       - name: Stop Compose stack
